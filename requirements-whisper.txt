@@ -1,0 +1,2 @@
+# Optional: local Hindi speech-to-text (~60 MB of packages + model download on first run)
+faster-whisper>=1.2

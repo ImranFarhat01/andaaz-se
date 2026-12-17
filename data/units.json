@@ -1,5 +1,5 @@
 {
-  "_note": "Volumes are typical Indian kitchen sizes. Replace with your own: weigh 1 katori / 1 mutthi / 1 chutki of each ingredient and put the grams under calibration. Calibrated values always win.",
+  "_note": "Standard Indian kitchen sizes, used when no home calibration exists. If someone can weigh 1 katori / 1 mutthi / 1 chutki of an ingredient, put the grams under calibration; calibrated values win.",
   "volumes_ml": {
     "katori": 150,
     "mutthi": 50,
@@ -16,5 +16,12 @@
     "katori": {},
     "mutthi": {},
     "chutki": {}
+  },
+  "_sources": {
+    "cup": "240 ml, the US customary cup used by most Indian recipe sites and measuring-cup sets",
+    "tsp/tbsp": "5 ml / 15 ml, standard measuring spoons",
+    "katori": "150 ml, typical small steel katori (common range 120-180 ml); main source of error, flagged medium confidence",
+    "mutthi/chutki": "Handful ~50 ml and pinch ~0.4 ml, approximate kitchen conventions",
+    "densities": "Per-ingredient g/ml in andaaz/ingredients.py, approximated from USDA FoodData Central household weights (grams per cup)"
   }
 }

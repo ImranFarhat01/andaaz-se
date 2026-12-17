@@ -1,6 +1,7 @@
 """One command: video -> recipe JSON with grams.
 
     python -m andaaz.pipeline my_clip.mp4                 # free engine: Whisper + Rekognition + rules
+    python -m andaaz.pipeline --captions clip.hi.vtt --no-aws   # YouTube captions + rules: fastest, no downloads
     python -m andaaz.pipeline my_clip.mp4 --no-aws        # Whisper + rules only, runs fully offline
     python -m andaaz.pipeline my_clip.mp4 --engine bedrock  # Transcribe/Voxtral + Nova (when Bedrock works)
     python -m andaaz.pipeline my_clip.mp4 --mode speech   # ablation: speech only
@@ -36,10 +37,18 @@ def _load(path: Path):
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
-def run(video: Path, mode: str = "fused", reuse: bool = False, vocab: bool = True, out_root: Path = Path("out"),
-        engine: str = "free", use_aws: bool = True) -> dict:
+def clip_name(video: Path | None, captions: Path | None) -> str:
+    if video:
+        return video.stem
+    return captions.name.split(".")[0]   # clip.hi.vtt -> clip
+
+
+def run(video: Path | None, mode: str = "fused", reuse: bool = False, vocab: bool = True, out_root: Path = Path("out"),
+        engine: str = "free", use_aws: bool = True, captions: Path | None = None) -> dict:
     t0 = time.time()
-    clip = video.stem
+    clip = clip_name(video, captions)
+    if video is None and (use_aws or not captions):
+        raise SystemExit("a video file is needed unless you use --captions with --no-aws")
     out = out_root / clip / engine
     if not use_aws and engine != "free":
         raise SystemExit("--no-aws only works with --engine free")
@@ -48,8 +57,14 @@ def run(video: Path, mode: str = "fused", reuse: bool = False, vocab: bool = Tru
     if not use_aws:
         mode = "speech" if mode == "fused" else mode
     transcript = _load(out / "transcript.json") if reuse else None
+    if captions and transcript is None and mode in ("fused", "speech"):
+        from .captions import parse_captions
+        print(f"> using captions {captions.name} as the transcript")
+        transcript = parse_captions(captions)
+        _save(out / "transcript.json", transcript)
+        print(f"  {len(transcript['segments'])} caption lines")
     events = _load(out / "video_events.json") if reuse else None
-    minutes = media.duration_sec(video) / 60
+    minutes = media.duration_sec(video) / 60 if video else 0.0
 
     need_speech = mode in ("fused", "speech") and transcript is None
     need_video = mode in ("fused", "video") and events is None
@@ -132,7 +147,8 @@ def print_recipe(r: dict) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Andaaz Se: Hindi cooking video -> measured recipe")
-    ap.add_argument("video", type=Path)
+    ap.add_argument("video", type=Path, nargs="?")
+    ap.add_argument("--captions", type=Path, help=".vtt/.srt subtitles to use instead of speech-to-text")
     ap.add_argument("--engine", choices=["free", "bedrock"], default="free")
     ap.add_argument("--no-aws", action="store_true", help="free engine only: Whisper + rules on your laptop, no AWS calls")
     ap.add_argument("--mode", choices=["fused", "speech", "video"], default="fused")
@@ -140,11 +156,12 @@ def main() -> None:
     ap.add_argument("--no-vocab", action="store_true", help="skip the Transcribe custom vocabulary")
     ap.add_argument("--out", type=Path, default=Path("out"))
     a = ap.parse_args()
-    if not a.video.exists():
-        raise SystemExit(f"no such file: {a.video}")
-    r = run(a.video, a.mode, a.reuse, not a.no_vocab, a.out, a.engine, not a.no_aws)
+    for f in (a.video, a.captions):
+        if f and not f.exists():
+            raise SystemExit(f"no such file: {f}")
+    r = run(a.video, a.mode, a.reuse, not a.no_vocab, a.out, a.engine, not a.no_aws, a.captions)
     print_recipe(r)
-    print(f"\nsaved {a.out / a.video.stem / a.engine}")
+    print(f"\nsaved {a.out / clip_name(a.video, a.captions) / a.engine}")
 
 
 if __name__ == "__main__":

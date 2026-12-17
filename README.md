@@ -68,12 +68,18 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 pytest -q                          # unit conversion tests, no AWS needed
 
+# fastest first result: YouTube's own Hindi captions, no AWS, no model download
+yt-dlp --write-auto-subs --sub-langs hi --skip-download -o clip "https://www.youtube.com/watch?v=VIDEO_ID"
+python -m andaaz.pipeline --captions clip.hi.vtt --no-aws
+
+pip install -r requirements-whisper.txt   # optional: local Whisper speech-to-text
+
 python -m andaaz.pipeline path/to/gajar_halwa.mp4            # free engine, uses AWS (S3 + Rekognition)
 python -m andaaz.pipeline path/to/gajar_halwa.mp4 --no-aws   # Whisper + rules only, fully offline
 python -m andaaz.pipeline path/to/gajar_halwa.mp4 --engine bedrock
 ```
 
-Whisper model size: `ANDAAZ_WHISPER_MODEL=small` (default, fast) or `medium` (better Hindi, slower).
+Whisper model size: `ANDAAZ_WHISPER_MODEL=base` (145 MB), `small` (default, 480 MB) or `medium` (1.5 GB, best Hindi).
 
 Outputs land in `out/<clip>/<engine>/`: `transcript.json`, `video_events.json`, `recipe.json`. Re-run the cheap plain-code part without calling anything again with `--reuse`.
 
@@ -86,7 +92,7 @@ python -m andaaz.pipeline clip.mp4 --mode video --reuse
 
 ## Evaluation
 
-Put one label file per clip in `data/labels/<clip>.json` (see `data/labels/_example.json`), then:
+Test set: Hindi YouTube recipe videos whose description lists measured amounts (cups, spoons, grams). Those amounts, converted with standard sizes, are the ground truth. Videos are referenced by link and creator, never stored. Put one label file per clip in `data/labels/<clip>.json` (see `data/labels/_example.json`), then:
 
 ```bash
 python -m andaaz.eval                 # fused, free engine
@@ -106,7 +112,8 @@ Metrics: ingredient recall and precision, median absolute % error on amounts, sh
 
 ## Credits
 
-- Ingredient densities are approximate kitchen values; units are calibrated at home.
+- Unit sizes and densities: see `data/units.json` (`_sources`); densities approximated from USDA FoodData Central.
+- YouTube captions are fetched with yt-dlp (Unlicense) and used only as a transcript.
 - Third-party libraries: boto3 (Apache 2.0), faster-whisper (MIT) running OpenAI Whisper weights (MIT), pytest (MIT), FFmpeg (LGPL/GPL, used as an external tool).
 
 ## License

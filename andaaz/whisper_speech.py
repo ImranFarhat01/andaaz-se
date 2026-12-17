@@ -3,8 +3,9 @@
 Runs on your laptop for development and inside an AWS Lambda container image
 on Day 2 (same code). No Bedrock, no Transcribe, so it works on the AWS Free plan.
 
-Model size (ANDAAZ_WHISPER_MODEL): "small" (default, ~480 MB, fast on CPU) or
-"medium" (~1.5 GB, clearly better Hindi, ~3x slower). Downloaded once on first run.
+Model size (ANDAAZ_WHISPER_MODEL), downloaded once on first run:
+"base" (~145 MB, quick to download, rough Hindi), "small" (default, ~480 MB),
+"medium" (~1.5 GB, clearly better Hindi, ~3x slower).
 """
 from __future__ import annotations
 
@@ -20,7 +21,11 @@ KITCHEN_PROMPT = ("रसोई में खाना बनाना: एक �
 
 @lru_cache
 def _model(size: str):
-    from faster_whisper import WhisperModel   # imported lazily: heavy
+    try:
+        from faster_whisper import WhisperModel   # imported lazily: heavy, optional
+    except ImportError:
+        raise SystemExit("Whisper is optional: pip install -r requirements-whisper.txt "
+                         "(or use --captions with a YouTube .vtt file)")
     cache = os.environ.get("ANDAAZ_WHISPER_DIR")   # e.g. /opt/models inside the Lambda image
     return WhisperModel(size, device="cpu", compute_type="int8", download_root=cache)
 
