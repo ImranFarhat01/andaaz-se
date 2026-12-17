@@ -77,6 +77,7 @@ def main() -> None:
     ap.add_argument("--labels", type=Path, default=LABELS)
     ap.add_argument("--out", type=Path, default=Path("out"))
     ap.add_argument("--mode", choices=["fused", "speech", "video"], default="fused")
+    ap.add_argument("--engine", choices=["free", "bedrock"], default="free")
     ap.add_argument("--json", type=Path)
     a = ap.parse_args()
     name = "recipe.json" if a.mode == "fused" else f"recipe_{a.mode}.json"
@@ -86,7 +87,7 @@ def main() -> None:
         if label.get("example"):
             continue
         clip = label.get("clip") or lf.stem
-        rf = a.out / clip / name
+        rf = a.out / clip / a.engine / name
         if not rf.exists():
             print(f"  skip {clip}: no {rf}")
             continue
@@ -98,6 +99,7 @@ def main() -> None:
         raise SystemExit("no labelled clips with recipes yet: run the pipeline and add data/labels/<clip>.json")
     s = summarize(rows)
     s["mode"] = a.mode
+    s["engine"] = a.engine
     print(json.dumps(s, indent=2))
     if a.json:
         a.json.write_text(json.dumps({"summary": s, "clips": rows}, indent=2, ensure_ascii=False), encoding="utf-8")

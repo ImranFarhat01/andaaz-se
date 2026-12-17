@@ -24,7 +24,7 @@ class Ingredient:
 _I = Ingredient
 INGREDIENTS: list[Ingredient] = [
     # flours and grains
-    _I("atta", "whole wheat flour", "आटा", 0.53, aliases=("aata", "gehun ka atta", "wheat flour", "गेहूं का आटा")),
+    _I("atta", "whole wheat flour", "आटा", 0.53, aliases=("aata", "gehun ka atta", "wheat flour", "गेहूं का आटा", "flour")),
     _I("maida", "all-purpose flour", "मैदा", 0.53, aliases=("refined flour", "plain flour")),
     _I("besan", "gram flour", "बेसन", 0.45, aliases=("chickpea flour",)),
     _I("makki_atta", "maize flour", "मक्की का आटा", 0.6, aliases=("makki ka atta", "makka atta", "corn flour", "मक्के का आटा")),
@@ -61,7 +61,7 @@ INGREDIENTS: list[Ingredient] = [
     _I("cardamom", "green cardamom", "इलायची", 0.4, piece_g=0.2, aliases=("elaichi", "ilaichi", "ilayachi")),
     _I("cardamom_powder", "cardamom powder", "इलायची पाउडर", 0.45, aliases=("elaichi powder", "ilaichi powder")),
     _I("ginger", "ginger", "अदरक", 0.6, piece_g=10, aliases=("adrak", "adrak paste")),
-    _I("garlic", "garlic cloves", "लहसुन", 0.6, piece_g=4, aliases=("lahsun", "lehsun", "lasun")),
+    _I("garlic", "garlic cloves", "लहसुन", 0.6, piece_g=4, aliases=("lahsun", "lehsun", "lasun", "garlic")),
     _I("til", "sesame seeds", "तिल", 0.55, aliases=("sesame", "safed til")),
     _I("gond", "edible gum", "गोंद", 0.6, aliases=("gondh", "edible gum")),
     _I("tea_leaves", "tea leaves", "चाय पत्ती", 0.35, aliases=("chai patti", "chai patti", "patti")),
@@ -76,9 +76,9 @@ INGREDIENTS: list[Ingredient] = [
     _I("sarson_saag", "mustard greens", "सरसों का साग", 0.15, aliases=("sarson ka saag", "sarson saag")),
     _I("palak", "spinach", "पालक", 0.15, aliases=("spinach",)),
     # dry fruits
-    _I("almonds", "almonds", "बादाम", 0.55, piece_g=1.2, aliases=("badam", "badaam")),
-    _I("cashews", "cashews", "काजू", 0.55, piece_g=1.5, aliases=("kaju",)),
-    _I("raisins", "raisins", "किशमिश", 0.6, piece_g=0.5, aliases=("kishmish",)),
+    _I("almonds", "almonds", "बादाम", 0.55, piece_g=1.2, aliases=("badam", "badaam", "almond")),
+    _I("cashews", "cashews", "काजू", 0.55, piece_g=1.5, aliases=("kaju", "cashew")),
+    _I("raisins", "raisins", "किशमिश", 0.6, piece_g=0.5, aliases=("kishmish", "raisin")),
 ]
 
 _BY_KEY = {i.key: i for i in INGREDIENTS}

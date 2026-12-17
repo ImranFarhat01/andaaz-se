@@ -4,6 +4,11 @@
 """
 from __future__ import annotations
 
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
 from botocore.exceptions import ClientError, NoCredentialsError
 
 from . import aws
@@ -33,12 +38,34 @@ def _hello(model_id: str):
     return call
 
 
+def _rekognition():
+    with tempfile.TemporaryDirectory() as d:
+        img = Path(d) / "test.jpg"
+        subprocess.run([shutil.which("ffmpeg") or "ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i",
+                        "testsrc=size=640x480", "-frames:v", "1", str(img)], check=True)
+        r = aws.client("rekognition").detect_labels(Image={"Bytes": img.read_bytes()}, MaxLabels=3)
+    return "labels: " + ", ".join(l["Name"] for l in r["Labels"]) if r["Labels"] else "works (no labels on test image)"
+
+
+def _whisper():
+    import faster_whisper  # noqa: F401
+    return "faster-whisper installed (model downloads on first pipeline run)"
+
+
 def main() -> None:
-    print(f"Region {aws.REGION}, video/fusion model {aws.MODEL_ID}, speech model {aws.SPEECH_MODEL_ID}\n")
+    print(f"Region {aws.REGION}\n")
+    print("Free engine (default, no Bedrock):")
+    _try("ffmpeg", lambda: shutil.which("ffmpeg") or (_ for _ in ()).throw(RuntimeError("not on PATH")))
+    w = _try("Whisper (local speech)", _whisper)
     ok = _try("credentials (STS)", lambda: f"account {aws.account_id()}")
     if not ok:
+        print("\nWithout AWS you can still run: python -m andaaz.pipeline clip.mp4 --no-aws" if w else "")
         return
-    _try("S3 working bucket", aws.ensure_bucket)
+    s3 = _try("S3 working bucket", aws.ensure_bucket)
+    rk = _try("Amazon Rekognition", _rekognition)
+    print("  => free engine", "READY" if (w and s3 and rk) else "NOT ready (see FAIL lines)")
+
+    print(f"\nBedrock engine (video/fusion {aws.MODEL_ID}, speech {aws.SPEECH_MODEL_ID}):")
     _try(f"Bedrock {aws.MODEL_ID}", _hello(aws.MODEL_ID))
     _try(f"Bedrock {aws.SPEECH_MODEL_ID}", _hello(aws.SPEECH_MODEL_ID))
     print("  -- optional upgrades (FAIL here is fine) --")

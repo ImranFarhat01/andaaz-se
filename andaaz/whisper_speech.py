@@ -1,0 +1,42 @@
+"""Hindi speech to text with open-source Whisper (faster-whisper, MIT licence).
+
+Runs on your laptop for development and inside an AWS Lambda container image
+on Day 2 (same code). No Bedrock, no Transcribe, so it works on the AWS Free plan.
+
+Model size (ANDAAZ_WHISPER_MODEL): "small" (default, ~480 MB, fast on CPU) or
+"medium" (~1.5 GB, clearly better Hindi, ~3x slower). Downloaded once on first run.
+"""
+from __future__ import annotations
+
+import os
+from functools import lru_cache
+from pathlib import Path
+
+MODEL_SIZE = os.environ.get("ANDAAZ_WHISPER_MODEL", "small")
+# Whisper's "initial prompt" nudges spelling, like a custom vocabulary.
+KITCHEN_PROMPT = ("रसोई में खाना बनाना: एक कटोरी आटा, दो चम्मच घी, एक चुटकी हींग, एक मुट्ठी चावल, "
+                  "आधा कप चीनी, थोड़ा सा नमक, हल्दी, जीरा, गाजर, दूध, इलायची।")
+
+
+@lru_cache
+def _model(size: str):
+    from faster_whisper import WhisperModel   # imported lazily: heavy
+    cache = os.environ.get("ANDAAZ_WHISPER_DIR")   # e.g. /opt/models inside the Lambda image
+    return WhisperModel(size, device="cpu", compute_type="int8", download_root=cache)
+
+
+def transcribe_whisper(audio: Path, size: str | None = None) -> dict:
+    size = size or MODEL_SIZE
+    print(f"  Whisper '{size}' on CPU (first run downloads the model)")
+    segs, info = _model(size).transcribe(
+        str(audio), language="hi", task="transcribe", beam_size=5, vad_filter=True,
+        word_timestamps=True, initial_prompt=KITCHEN_PROMPT, condition_on_previous_text=False)
+    segments, words = [], []
+    for s in segs:
+        segments.append({"t": round(s.start, 1), "end": round(s.end, 1), "text": s.text.strip()})
+        for w in s.words or []:
+            words.append({"w": w.word.strip(), "t": round(w.start, 2), "end": round(w.end, 2),
+                          "conf": round(w.probability, 3)})
+        print(f"  {int(s.start // 60)}:{int(s.start % 60):02d}  {s.text.strip()[:70]}")
+    return {"job": None, "backend": f"whisper:{size}", "language": "hi",
+            "text": " ".join(s["text"] for s in segments), "segments": segments, "words": words}

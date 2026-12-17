@@ -10,28 +10,38 @@ Built for the WeMakeDevs x AWS Winter Hacks hackathon (Dec 17 to 20, 2026).
 
 ## How it works (Day 1)
 
+Two engines share the same plain-code core (unit conversion, confidence rules, eval):
+
 ```
 video.mp4
   ├─ ffmpeg → 16 kHz FLAC → Hindi speech to text with timestamps
-  │     Amazon Transcribe hi-IN (Paid plan)  or  Voxtral Small on Amazon Bedrock, 20 s chunks (Free plan)
-  ├─ ffmpeg → 480p → Amazon Bedrock Nova Lite (video frames) → "what was added, in what vessel, when"
-  └─ Nova fusion call → ingredient list with the spoken phrase ("दो कटोरी")
+  ├─ ffmpeg → 480p → S3 → what is visible and when
+  └─ ingredient + spoken amount ("दो कटोरी आटा")
         → convert_measure (plain Python + units table) → grams / ml
         → confidence rules (plain Python) → recipe.json (local + S3)
 ```
 
-The model never does arithmetic. It only reports what was said and seen. Grams come from `andaaz/units.py`, which is unit-tested, and from `data/units.json`, which you calibrate by weighing your own katori, mutthi and chutki.
+| Step | `free` engine (default) | `bedrock` engine |
+| --- | --- | --- |
+| Speech | Open-source Whisper (faster-whisper), on your laptop now, AWS Lambda container on Day 2 | Amazon Transcribe hi-IN, or Voxtral Small on Amazon Bedrock |
+| Vision | Amazon Rekognition Video (labels + on-screen text) | Amazon Nova Lite on Bedrock (reads frames) |
+| Recipe | Rule-based Hindi amount parser | One Nova call |
 
-**Confidence:** high when speech gives a unit and the video agrees; medium when only one source gives the amount; low when the amount is vague ("swaad anusaar") or the sources disagree.
+The `free` engine needs no Bedrock access, so it runs on a brand-new AWS Free plan account.
+
+No model does arithmetic. Grams come from `andaaz/units.py`, which is unit-tested, and from `data/units.json`, which you calibrate by weighing your own katori, mutthi and chutki.
+
+**Confidence:** high when speech gives an amount and the video confirms the ingredient; medium when only one source gives the amount; low when the amount is vague ("swaad anusaar") or the sources disagree.
 
 ## AWS services used
 
 | Service | What for |
 | --- | --- |
-| Amazon Transcribe (hi-IN, custom vocabulary) | Hindi speech to text with word timestamps (Paid plan accounts) |
-| Amazon Bedrock, Voxtral Small | Hindi speech to text on Free plan accounts, where Transcribe is not included |
-| Amazon Bedrock, Nova Lite | Reads video frames; merges speech and video into an ingredient list |
-| Amazon S3 | Uploads (auto-deleted after 7 days), transcripts, recipes |
+| Amazon S3 | Uploads (auto-deleted after 7 days), recipes |
+| Amazon Rekognition Video | Ingredients and on-screen amounts seen in the video, with timestamps |
+| AWS Lambda (Day 2, container image) | Runs Whisper and the pipeline steps |
+| Amazon Bedrock: Nova Lite, Voxtral Small | Optional `bedrock` engine |
+| Amazon Transcribe | Optional, for accounts on the Paid plan |
 
 ## Run it
 
@@ -58,10 +68,14 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 pytest -q                          # unit conversion tests, no AWS needed
 
-python -m andaaz.pipeline path/to/gajar_halwa.mp4
+python -m andaaz.pipeline path/to/gajar_halwa.mp4            # free engine, uses AWS (S3 + Rekognition)
+python -m andaaz.pipeline path/to/gajar_halwa.mp4 --no-aws   # Whisper + rules only, fully offline
+python -m andaaz.pipeline path/to/gajar_halwa.mp4 --engine bedrock
 ```
 
-Outputs land in `out/<clip>/`: `transcript.json`, `video_events.json`, `recipe.json`. Re-run the cheap plain-code part without calling AWS again with `--reuse`.
+Whisper model size: `ANDAAZ_WHISPER_MODEL=small` (default, fast) or `medium` (better Hindi, slower).
+
+Outputs land in `out/<clip>/<engine>/`: `transcript.json`, `video_events.json`, `recipe.json`. Re-run the cheap plain-code part without calling anything again with `--reuse`.
 
 Ablation (speech only, video only):
 
@@ -75,8 +89,9 @@ python -m andaaz.pipeline clip.mp4 --mode video --reuse
 Put one label file per clip in `data/labels/<clip>.json` (see `data/labels/_example.json`), then:
 
 ```bash
-python -m andaaz.eval                 # fused
-python -m andaaz.eval --mode speech   # ablation
+python -m andaaz.eval                 # fused, free engine
+python -m andaaz.eval --mode speech   # ablation (also what --no-aws runs produce)
+python -m andaaz.eval --engine bedrock
 ```
 
 Metrics: ingredient recall and precision, median absolute % error on amounts, share within ±25%, timestamp hit rate (±10 s), and error by confidence level.
@@ -92,7 +107,7 @@ Metrics: ingredient recall and precision, median absolute % error on amounts, sh
 ## Credits
 
 - Ingredient densities are approximate kitchen values; units are calibrated at home.
-- Third-party libraries: boto3 (Apache 2.0), pytest (MIT), FFmpeg (LGPL/GPL, used as an external tool).
+- Third-party libraries: boto3 (Apache 2.0), faster-whisper (MIT) running OpenAI Whisper weights (MIT), pytest (MIT), FFmpeg (LGPL/GPL, used as an external tool).
 
 ## License
 

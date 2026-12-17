@@ -1,0 +1,50 @@
+from andaaz.fusion import finalize
+from andaaz.rekognition_vision import events_from
+from andaaz.rules import extract
+
+TRANSCRIPT = {"segments": [
+    {"t": 0.0, "end": 8.0, "text": "नमस्ते, आज हम गाजर का हलवा बनाएंगे। एक किलो गाजर ले लीजिए।"},
+    {"t": 20.0, "end": 28.0, "text": "कढ़ाई में चार बड़ा चम्मच घी डालिए"},
+    {"t": 95.0, "end": 103.0, "text": "अब आधा लीटर दूध डालें और पकने दें"},
+    {"t": 300.0, "end": 306.0, "text": "चीनी एक कटोरी, और थोड़ी सी इलायची पाउडर"},
+    {"t": 320.0, "end": 326.0, "text": "नमक स्वादानुसार, aur do chammach ghee phir se"},
+]}
+
+
+def _by_key(recipe):
+    return {i["key"]: i for i in recipe["ingredients"]}
+
+
+def test_extracts_amounts_before_and_after_names():
+    raw = extract(TRANSCRIPT)
+    r = _by_key(finalize(raw, None))
+    assert r["carrot"]["amount"] == 1000
+    assert r["ghee"]["amount"] == 55            # 4 tbsp x 15 ml x 0.91, first mention kept
+    assert r["milk"]["amount"] == 500 and r["milk"]["amount_unit"] == "ml"
+    assert r["sugar"]["amount"] == 128          # "चीनी एक कटोरी": amount after the name
+    assert r["cardamom_powder"]["amount"] is None and r["cardamom_powder"]["confidence"] == "low"
+    assert r["salt"]["amount"] is None
+    assert r["carrot"]["t"] < 8 and 300 <= r["sugar"]["t"] <= 306
+
+
+def test_video_confirms_speech():
+    labels = [{"Timestamp": 4000, "Label": {"Name": "Carrot", "Confidence": 97.0}},
+              {"Timestamp": 4000, "Label": {"Name": "Bowl", "Confidence": 90.0}},
+              {"Timestamp": 98000, "Label": {"Name": "Milk", "Confidence": 80.0}},
+              {"Timestamp": 150000, "Label": {"Name": "Almond", "Confidence": 92.0}},
+              {"Timestamp": 160000, "Label": {"Name": "Person", "Confidence": 99.0}}]
+    texts = [{"Timestamp": 99000, "TextDetection": {"DetectedText": "500 ml", "Type": "LINE"}}]
+    ev = events_from(labels, texts)
+    assert [e["ingredient"] for e in ev if e["ingredient"]] == ["carrot", "milk", "almonds"]
+    assert any(e["on_screen_text"] == "500 ml" for e in ev)
+    r = _by_key(finalize(extract(TRANSCRIPT, ev), ev))
+    assert r["carrot"]["source"] == "both" and r["carrot"]["confidence"] == "high"
+    assert r["ghee"]["confidence"] == "medium"
+    assert r["almonds"]["source"] == "video" and r["almonds"]["confidence"] == "low"
+
+
+def test_hinglish_transcript():
+    t = {"segments": [{"t": 0, "end": 5, "text": "do katori atta aur ek chutki hing"}]}
+    r = _by_key(finalize(extract(t), None))
+    assert r["atta"]["amount"] == 159
+    assert r["hing"]["amount"] == 0.24

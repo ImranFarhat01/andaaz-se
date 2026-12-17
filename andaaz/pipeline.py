@@ -1,10 +1,17 @@
 """One command: video -> recipe JSON with grams.
 
-    python -m andaaz.pipeline my_clip.mp4                 # fused (speech + video)
+    python -m andaaz.pipeline my_clip.mp4                 # free engine: Whisper + Rekognition + rules
+    python -m andaaz.pipeline my_clip.mp4 --no-aws        # Whisper + rules only, runs fully offline
+    python -m andaaz.pipeline my_clip.mp4 --engine bedrock  # Transcribe/Voxtral + Nova (when Bedrock works)
     python -m andaaz.pipeline my_clip.mp4 --mode speech   # ablation: speech only
-    python -m andaaz.pipeline my_clip.mp4 --reuse         # re-run fusion on saved AWS outputs
+    python -m andaaz.pipeline my_clip.mp4 --reuse         # re-run the cheap part on saved outputs
 
-Writes out/<clip>/{transcript,video_events,fusion_raw,recipe[_mode]}.json and copies recipe to S3.
+Engines
+  free     speech: open-source Whisper (local or Lambda)  vision: Amazon Rekognition Video
+           recipe: rule-based Hindi amount parser. No Bedrock needed (AWS Free plan friendly).
+  bedrock  speech: Amazon Transcribe, else Voxtral on Bedrock  vision + recipe: Amazon Nova.
+
+Writes out/<clip>/<engine>/{transcript,video_events,fusion_raw_<mode>,recipe[_mode]}.json.
 """
 from __future__ import annotations
 
@@ -13,8 +20,8 @@ import json
 import time
 from pathlib import Path
 
-from . import aws, llm, media, speech, vision
-from .fusion import finalize, fuse_raw
+from . import aws, llm, media, rules
+from .fusion import finalize
 
 # Rough per-video cost line (USD). Check the pricing pages.
 PRICE_TRANSCRIBE_PER_MIN = 0.024
@@ -29,31 +36,51 @@ def _load(path: Path):
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
-def run(video: Path, mode: str = "fused", reuse: bool = False, vocab: bool = True, out_root: Path = Path("out")) -> dict:
+def run(video: Path, mode: str = "fused", reuse: bool = False, vocab: bool = True, out_root: Path = Path("out"),
+        engine: str = "free", use_aws: bool = True) -> dict:
     t0 = time.time()
     clip = video.stem
-    out = out_root / clip
+    out = out_root / clip / engine
+    if not use_aws and engine != "free":
+        raise SystemExit("--no-aws only works with --engine free")
+    if not use_aws and mode == "video":
+        raise SystemExit("--mode video needs AWS (Rekognition)")
+    if not use_aws:
+        mode = "speech" if mode == "fused" else mode
     transcript = _load(out / "transcript.json") if reuse else None
     events = _load(out / "video_events.json") if reuse else None
     minutes = media.duration_sec(video) / 60
 
     need_speech = mode in ("fused", "speech") and transcript is None
     need_video = mode in ("fused", "video") and events is None
-    if need_speech or need_video:
+    if use_aws and (need_video or (need_speech and engine == "bedrock")):
         print(f"> account {aws.account_id()}, region {aws.REGION}, bucket {aws.ensure_bucket()}")
     if need_speech:
         print("> extracting audio (ffmpeg)")
         audio = media.extract_audio(video, out / "audio.flac")
-        print(f"> Hindi speech to text (backend: {aws.SPEECH_BACKEND})")
-        transcript = speech.transcribe_auto(audio, lambda: aws.upload(audio, f"uploads/{clip}/audio.flac"), use_vocab=vocab)
+        if engine == "free":
+            from .whisper_speech import transcribe_whisper
+            print("> Hindi speech to text (open-source Whisper)")
+            transcript = transcribe_whisper(audio)
+        else:
+            from . import speech
+            print(f"> Hindi speech to text (backend: {aws.SPEECH_BACKEND})")
+            transcript = speech.transcribe_auto(audio, lambda: aws.upload(audio, f"uploads/{clip}/audio.flac"), use_vocab=vocab)
         _save(out / "transcript.json", transcript)
         print(f"  {len(transcript['segments'])} segments, {len(transcript['words'])} words")
     if need_video:
         print("> normalizing video to 480p (ffmpeg)")
         small = media.normalize_video(video, out / "video_480p.mp4")
-        uri = aws.upload(small, f"uploads/{clip}/video_480p.mp4") if small.stat().st_size > vision.INLINE_LIMIT else None
-        print(f"> Nova reading video frames ({aws.MODEL_ID})")
-        events = vision.video_events(small, uri)
+        if engine == "free":
+            from . import rekognition_vision
+            uri = aws.upload(small, f"uploads/{clip}/video_480p.mp4")
+            print("> Amazon Rekognition Video: labels + on-screen text (takes a minute or two)")
+            events = rekognition_vision.video_events(uri)
+        else:
+            from . import vision
+            uri = aws.upload(small, f"uploads/{clip}/video_480p.mp4") if small.stat().st_size > vision.INLINE_LIMIT else None
+            print(f"> Nova reading video frames ({aws.MODEL_ID})")
+            events = vision.video_events(small, uri)
         _save(out / "video_events.json", events)
         print(f"  {len(events)} visual events")
 
@@ -62,19 +89,27 @@ def run(video: Path, mode: str = "fused", reuse: bool = False, vocab: bool = Tru
     raw_path = out / f"fusion_raw_{mode}.json"
     raw = _load(raw_path) if reuse else None
     if raw is None:
-        print(f"> fusing speech + video ({aws.MODEL_ID})")
-        raw = fuse_raw(use_t, use_e)
+        if engine == "free":
+            print("> extracting ingredients and amounts (rules, no LLM)")
+            raw = rules.extract(use_t, use_e)
+        else:
+            from .fusion import fuse_raw
+            print(f"> fusing speech + video ({aws.MODEL_ID})")
+            raw = fuse_raw(use_t, use_e)
         _save(raw_path, raw)
     recipe = finalize(raw, use_e)
 
     used_transcribe = need_speech and transcript.get("backend") == "transcribe"
     cost = (minutes * PRICE_TRANSCRIBE_PER_MIN if used_transcribe else 0) + llm.COST["usd"]
-    recipe["meta"] = {"clip": clip, "mode": mode, "seconds": round(time.time() - t0, 1),
-                      "video_minutes": round(minutes, 2), "model": aws.MODEL_ID, "region": aws.REGION,
+    recipe["meta"] = {"clip": clip, "mode": mode, "engine": engine, "seconds": round(time.time() - t0, 1),
+                      "video_minutes": round(minutes, 2), "model": aws.MODEL_ID if engine == "bedrock" else None,
+                      "region": aws.REGION if use_aws else None,
                       "speech_backend": (transcript or {}).get("backend"),
                       "tokens": dict(llm.USAGE), "est_cost_usd": round(cost, 4)}
     name = "recipe.json" if mode == "fused" else f"recipe_{mode}.json"
     _save(out / name, recipe)
+    if not use_aws:
+        return recipe
     try:
         aws.client("s3").put_object(Bucket=aws.bucket_name(), Key=f"recipes/{clip}/{name}",
                                     Body=json.dumps(recipe, ensure_ascii=False).encode(), ContentType="application/json")
@@ -98,6 +133,8 @@ def print_recipe(r: dict) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Andaaz Se: Hindi cooking video -> measured recipe")
     ap.add_argument("video", type=Path)
+    ap.add_argument("--engine", choices=["free", "bedrock"], default="free")
+    ap.add_argument("--no-aws", action="store_true", help="free engine only: Whisper + rules on your laptop, no AWS calls")
     ap.add_argument("--mode", choices=["fused", "speech", "video"], default="fused")
     ap.add_argument("--reuse", action="store_true", help="reuse saved transcript/video events/fusion output in out/")
     ap.add_argument("--no-vocab", action="store_true", help="skip the Transcribe custom vocabulary")
@@ -105,9 +142,9 @@ def main() -> None:
     a = ap.parse_args()
     if not a.video.exists():
         raise SystemExit(f"no such file: {a.video}")
-    r = run(a.video, a.mode, a.reuse, not a.no_vocab, a.out)
+    r = run(a.video, a.mode, a.reuse, not a.no_vocab, a.out, a.engine, not a.no_aws)
     print_recipe(r)
-    print(f"\nsaved {a.out / a.video.stem}")
+    print(f"\nsaved {a.out / a.video.stem / a.engine}")
 
 
 if __name__ == "__main__":
