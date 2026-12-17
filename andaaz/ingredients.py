@@ -65,6 +65,8 @@ INGREDIENTS: list[Ingredient] = [
     _I("alsi", "flaxseed", "अलसी", 0.55, aliases=("flaxseed", "flax seeds", "flaxseeds", "alsi ke beej", "फ्लेक्सीड")),
     _I("til", "sesame seeds", "तिल", 0.55, aliases=("sesame", "safed til")),
     _I("gond", "edible gum", "गोंद", 0.6, aliases=("gondh", "edible gum", "गोंड")),
+    _I("dry_coconut", "dry coconut (grated)", "सूखा नारियल", 0.35, aliases=("sukha nariyal", "nariyal", "नारियल", "coconut", "desiccated coconut", "gola", "गोला", "copra")),
+    _I("fennel", "fennel seeds", "सौंफ", 0.4, aliases=("saunf", "sonf", "सौफ", "सोंफ", "fennel")),
     _I("tea_leaves", "tea leaves", "चाय पत्ती", 0.35, aliases=("chai patti", "chai patti", "patti")),
     # vegetables (counted by piece)
     _I("onion", "onion", "प्याज", 0.6, piece_g=110, aliases=("pyaaz", "pyaz", "kanda")),

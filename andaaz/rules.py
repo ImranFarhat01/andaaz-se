@@ -13,9 +13,9 @@ from .ingredients import _INDEX, _norm, get
 MAX_NGRAM = 3
 # words that mark an ingredient as an alternative or as NOT used:
 # "मलाई वाली या बिना मलाई वाली", "इसकी जगह मिल्क पाउडर", "नहीं तो मलाई", "पिस्ता नहीं डाले"
-ALT_MARKERS = {"बिना", "जगह", "नहीं", "नही", "bina", "jagah", "nahi", "nahin", "instead", "without", "optional"}
+ALT_MARKERS = {"या", "बिना", "जगह", "नहीं", "नही", "bina", "jagah", "nahi", "nahin", "instead", "without", "optional"}
 ALT_WINDOW = 4
-WINDOW = 4   # amount words searched this many tokens before / after the name
+WINDOW = 8   # amount (+ filler) words searched this many tokens before / after the name
 
 
 def _tok(s: str) -> list[str]:
@@ -25,7 +25,10 @@ def _tok(s: str) -> list[str]:
 _FILLER = {"सा", "सी", "से", "भर", "sa", "si", "bhar", "ka", "ki", "ke", "का", "की", "के",
            # adjectives that sit between the amount and the name: "टू टेबल स्पून शुद्ध घी"
            "शुद्ध", "देसी", "ताजा", "ताजी", "घिसा", "घिसी", "हुआ", "हुई", "कटा", "कटी", "बारीक",
-           "shudh", "desi", "taza", "ghisa", "hua"}
+           "shudh", "desi", "taza", "ghisa", "hua",
+           # "1/4 कप के करीब यह नारियल", "एक छोटी चम्मच हम इसमें कुटी हुई इलायची", "1/4 कप से थोड़ा सा कम हम इसमें घी"
+           "करीब", "लगभग", "यह", "ये", "हम", "इसमें", "उसमें", "आप", "कुटी", "कुटा", "पिसी", "पिसा", "कम", "ज्यादा",
+           "karib", "lagbhag", "hum", "isme", "ismein", "kuti", "pisi", "kam"}
 _QTY: set[str] = set(_FILLER)
 for _w in list(units.NUMBER_WORDS) + list(units.SAWA) + list(units.PAUNE) + list(units.UNIT_WORDS):
     _QTY.update(_tok(_w))
@@ -47,6 +50,14 @@ def _match(tokens: list[str], i: int) -> tuple[str, int] | None:
     return None
 
 
+def _trim(words: list[str]) -> str:
+    while words and words[0] in _FILLER:
+        words = words[1:]
+    while words and words[-1] in _FILLER:
+        words = words[:-1]
+    return " ".join(words).replace("_", " ")
+
+
 def _amount(tokens: list[str], start: int, end: int) -> str:
     """Amount words touching the ingredient name: before it first, else after it."""
     before = []
@@ -55,13 +66,13 @@ def _amount(tokens: list[str], start: int, end: int) -> str:
         before.insert(0, tokens[j])
         j -= 1
     if any(t not in _FILLER for t in before):
-        return " ".join(before).replace("_", " ")
+        return _trim(before)
     after = []
     j = end
     while j < len(tokens) and j - end < WINDOW and _is_qty(tokens[j]):
         after.append(tokens[j])
         j += 1
-    return " ".join(after).replace("_", " ") if any(t not in _FILLER for t in after) else ""
+    return _trim(after)
 
 
 def _score(phrase: str) -> int:

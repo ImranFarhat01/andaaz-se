@@ -21,9 +21,14 @@ from .ingredients import lookup_ingredient
 LABELS = Path(__file__).resolve().parent.parent / "data" / "labels"
 
 
+# forms of one ingredient that a recipe treats as the same thing
+SAME = {"cardamom_powder": "cardamom"}
+
+
 def _key(name: str) -> str:
     ing = lookup_ingredient(name or "")
-    return ing.key if ing else (name or "").strip().lower()
+    k = ing.key if ing else (name or "").strip().lower()
+    return SAME.get(k, k)
 
 
 def score_clip(label: dict, recipe: dict) -> dict:
@@ -32,7 +37,8 @@ def score_clip(label: dict, recipe: dict) -> dict:
         truth.setdefault(_key(i["name"]), i)
     pred = {}
     for i in recipe["ingredients"]:
-        pred.setdefault(i.get("key") or _key(i.get("name", "")), i)
+        k = i.get("key") or _key(i.get("name", ""))
+        pred.setdefault(SAME.get(k, k), i)
     matched = [k for k in truth if k in pred]
     errs, ts_hits, by_conf = [], [], {"high": [], "medium": [], "low": []}
     n_true_amt = sum(1 for k in truth if truth[k].get("amount"))

@@ -1,0 +1,16 @@
+{
+  "clip": "thekua_kabita",
+  "group": "youtube_measured",
+  "url": "https://youtu.be/_rB-5afoj38",
+  "creator": "Kabita's Kitchen",
+  "title": "Thekua (makes 15)",
+  "source": "Amounts from the video description, converted with the standard sizes in data/units.json (cup 240 ml, tbsp 15 ml, tsp 5 ml). Water for the dough and oil for frying are not listed. Timestamps not labelled yet.",
+  "ingredients": [
+    {"name": "atta", "amount": 254, "unit": "g", "described": "2 cups", "t": null},
+    {"name": "sukha nariyal", "amount": 21, "unit": "g", "described": "1/4 cup", "t": null},
+    {"name": "cheeni", "amount": 102, "unit": "g", "described": "1/2 cup", "t": null},
+    {"name": "ghee", "amount": 54.6, "unit": "g", "described": "1/4 cup", "t": null},
+    {"name": "elaichi powder", "amount": 2.25, "unit": "g", "described": "1 tsp", "t": null},
+    {"name": "saunf", "amount": 6, "unit": "g", "described": "1 tbsp (optional)", "t": null}
+  ]
+}

@@ -111,6 +111,10 @@ Amount coverage = share of labelled amounts for which a number was produced at a
 
 | + 2nd clip (alsi gond laddoo), English units in Devanagari ("टू टेबल स्पून"), flaxseed | 2 | 100% | 88% | 46% | 0% | 83% |
 
+| + 3rd clip (thekua), "करीब / हम इसमें / कुटी हुई" between amount and name, coconut, fennel | 3 | 100% | 83% | 63% | 0% | 92% |
+
+Caveat: the parser was tuned on these same 3 clips, so these are training numbers. New clips added from now on are kept as a held-out test set and reported separately.
+
 Known misses on clip 2: auto-captions turn "हेल्दी" into "हल्दी" and "गुड़" into "गोल्ड", so "हाफ केजी गुड़" is lost; the speaker says "वन टेबल स्पून हल्दी" while the description says 1 tsp (counted as a 200% error).
 
 The 4 missing amounts in clip 1 (khoya, cashews, almonds, raisins) are never spoken in this video, only shown. They come out as low confidence, which is correct; filling them is the job of the vision step.
