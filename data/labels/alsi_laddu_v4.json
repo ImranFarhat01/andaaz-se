@@ -1,0 +1,23 @@
+{
+  "clip": "alsi_laddu_v4",
+  "group": "youtube_measured",
+  "split": "test",
+  "url": "https://youtu.be/bv8GhJsomIQ",
+  "title": "Alsi ke laddu (13-14 laddus)",
+  "source": "Held-out test clip: parser NOT tuned on it. Amounts from the video description; where it gives grams those are used, else standard sizes (tsp 5 ml). Ghee = 1 tbsp for roasting + 1/2 cup for binding, labelled as the total. Timestamps not labelled.",
+  "ingredients": [
+    {"name": "alsi", "amount": 250, "unit": "g", "described": "250 gms flax seeds", "t": null},
+    {"name": "rolled oats", "amount": 35, "unit": "g", "described": "1/4 cup (35 gms)", "t": null},
+    {"name": "ghee", "amount": 123, "unit": "g", "described": "1 tbsp + 1/2 cup", "t": null},
+    {"name": "badam", "amount": 40, "unit": "g", "described": "1/4 cup (40 gms)", "t": null},
+    {"name": "walnuts", "amount": 15, "unit": "g", "described": "1/8 cup (15 gms)", "t": null},
+    {"name": "kaju", "amount": 30, "unit": "g", "described": "1/4 cup (30 gms)", "t": null},
+    {"name": "makhana", "amount": 20, "unit": "g", "described": "1/2 cup (20 gms)", "t": null},
+    {"name": "desiccated coconut", "amount": 20, "unit": "g", "described": "1/4 cup (20 gms)", "t": null},
+    {"name": "dry ginger powder", "amount": 1.1, "unit": "g", "described": "1/2 tsp", "t": null},
+    {"name": "elaichi powder", "amount": 2.25, "unit": "g", "described": "1 tsp", "t": null},
+    {"name": "black pepper powder", "amount": 2.25, "unit": "g", "described": "1 tsp", "t": null},
+    {"name": "dalchini powder", "amount": 1.1, "unit": "g", "described": "1/2 tsp", "t": null},
+    {"name": "gud", "amount": 200, "unit": "g", "described": "200 gms jaggery powder", "t": null}
+  ]
+}

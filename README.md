@@ -115,6 +115,14 @@ Amount coverage = share of labelled amounts for which a number was produced at a
 
 Caveat: the parser was tuned on these same 3 clips, so these are training numbers. New clips added from now on are kept as a held-out test set and reported separately.
 
+**Held-out test set** (parser not tuned on these clips):
+
+| Version | Clips | Recall | Precision | Amount coverage | Median error | Within ±25% |
+| --- | --- | --- | --- | --- | --- | --- |
+| Day 1 (after tuning on 3 clips) | 1 | 46% | 75% | 15% | 53% | 50% |
+
+What went wrong on the held-out clip (alsi ke laddu, 13 ingredients): 6 ingredients (oats, walnuts, makhana, black pepper, cinnamon, dry ginger) are not in the ingredient dictionary yet, and the cook mostly names ingredients without saying amounts (they are only in the description). The next fix is a much larger Indian pantry dictionary; held-out numbers will be re-measured on new clips after that.
+
 Known misses on clip 2: auto-captions turn "हेल्दी" into "हल्दी" and "गुड़" into "गोल्ड", so "हाफ केजी गुड़" is lost; the speaker says "वन टेबल स्पून हल्दी" while the description says 1 tsp (counted as a 200% error).
 
 The 4 missing amounts in clip 1 (khoya, cashews, almonds, raisins) are never spoken in this video, only shown. They come out as low confidence, which is correct; filling them is the job of the vision step.
