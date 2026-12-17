@@ -48,3 +48,17 @@ def test_hinglish_transcript():
     r = _by_key(finalize(extract(t), None))
     assert r["atta"]["amount"] == 159
     assert r["hing"]["amount"] == 0.24
+
+
+def test_amount_split_across_caption_lines():
+    t = {"segments": [{"t": 0, "end": 3, "text": "सबसे पहले लीजिए दो"},
+                      {"t": 3, "end": 6, "text": "किलो गाजर"},
+                      {"t": 30, "end": 33, "text": "गाजर को कद्दूकस कर लीजिए"}]}
+    r = {i["key"]: i for i in finalize(extract(t), None)["ingredients"]}
+    assert r["carrot"]["amount"] == 2000 and r["carrot"]["t"] >= 3
+
+
+def test_later_mention_with_unit_beats_bare_number():
+    t = {"segments": [{"t": 0, "end": 3, "text": "दो गाजर"}, {"t": 10, "end": 13, "text": "एक किलो गाजर लीजिए"}]}
+    r = {i["key"]: i for i in finalize(extract(t), None)["ingredients"]}
+    assert r["carrot"]["amount"] == 1000 and r["carrot"]["t"] < 3

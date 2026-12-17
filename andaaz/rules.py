@@ -57,29 +57,47 @@ def _amount(tokens: list[str], start: int, end: int) -> str:
     return " ".join(after).replace("_", " ") if any(t not in _FILLER for t in after) else ""
 
 
-def extract(transcript: dict | None, events: list[dict] | None = None, min_video_conf: float = 85.0) -> dict:
-    found: dict[str, dict] = {}
+def _score(phrase: str) -> int:
+    """2 = amount with a unit, 1 = bare number or vague words, 0 = nothing."""
+    if not phrase:
+        return 0
+    qty, unit = units.parse_quantity(phrase)
+    return 2 if unit else 1
+
+
+def _stream(transcript: dict | None) -> tuple[list[str], list[float]]:
+    """All caption/segment tokens as one stream, so "दो" at the end of one line
+    still reaches "किलो गाजर" at the start of the next."""
+    toks, times = [], []
     for seg in (transcript or {}).get("segments", []):
-        toks = _tok(seg["text"])
-        if not toks:
+        st = _tok(seg["text"])
+        if not st:
             continue
         dur = max(float(seg.get("end", seg["t"])) - float(seg["t"]), 0.1)
-        i = 0
-        while i < len(toks):
-            m = _match(toks, i)
-            if not m:
-                i += 1
-                continue
-            key, n = m
-            phrase = _amount(toks, i, i + n)
-            t = round(float(seg["t"]) + dur * i / len(toks), 1)
-            prev = found.get(key)
-            # keep the first mention, but upgrade it if a later mention gives the amount
-            if prev is None or (not prev["phrase"] and phrase):
-                ing = get(key)
-                found[key] = {"name": key, "name_hi": ing.hi, "phrase": phrase, "quantity": None,
-                              "unit": None, "t": prev["t"] if prev else t, "source": "speech"}
-            i += n
+        for k, tok in enumerate(st):
+            toks.append(tok)
+            times.append(round(float(seg["t"]) + dur * k / len(st), 1))
+    return toks, times
+
+
+def extract(transcript: dict | None, events: list[dict] | None = None, min_video_conf: float = 85.0) -> dict:
+    found: dict[str, dict] = {}
+    toks, times = _stream(transcript)
+    i = 0
+    while i < len(toks):
+        m = _match(toks, i)
+        if not m:
+            i += 1
+            continue
+        key, n = m
+        phrase = _amount(toks, i, i + n)
+        prev = found.get(key)
+        # keep the first mention's time, but take a later mention's amount if it is more specific
+        if prev is None or _score(phrase) > _score(prev["phrase"]):
+            ing = get(key)
+            found[key] = {"name": key, "name_hi": ing.hi, "phrase": phrase, "quantity": None,
+                          "unit": None, "t": prev["t"] if prev else times[i], "source": "speech"}
+        i += n
     for e in events or []:
         key = e.get("ingredient")
         if not key:
