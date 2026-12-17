@@ -32,3 +32,18 @@ def test_api_roundtrip(tmp_path, monkeypatch):
         assert "Andaaz Se" in page
     finally:
         httpd.shutdown()
+
+
+def test_lambda_handler_with_vtt_body(tmp_path, monkeypatch):
+    from andaaz import handlers
+    monkeypatch.setattr(service, "STORE", tmp_path)
+    ev = {"requestContext": {"http": {"method": "POST"}}, "rawPath": "/api/recipes",
+          "body": json.dumps({"vtt": VTT, "url": "https://youtu.be/abcdefghijk", "title": "Halwa"})}
+    r = handlers.api(ev)
+    assert r["statusCode"] == 200
+    body = json.loads(r["body"])
+    assert body["id"] == "abcdefghijk" and body["title"] == "Halwa"
+    got = handlers.api({"requestContext": {"http": {"method": "GET"}}, "rawPath": "/api/recipes/abcdefghijk"})
+    assert json.loads(got["body"])["id"] == "abcdefghijk"
+    page = handlers.api({"requestContext": {"http": {"method": "GET"}}, "rawPath": "/"})
+    assert "text/html" in page["headers"]["Content-Type"]

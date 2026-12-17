@@ -3,6 +3,7 @@
     python -m andaaz.server            # then open http://localhost:8000
 
 POST /api/recipes  {"url": "<YouTube link>"}  -> recipe JSON (captions + rules, no AWS needed)
+                   {"vtt": "<caption file text>", "url": "...", "title": "..."}  (when caption download is blocked)
 GET  /api/recipes                             -> list of saved recipes
 GET  /api/recipes/<id>                        -> one recipe
 The same request/response shapes are served by API Gateway + Lambda in the CDK stack.
@@ -49,7 +50,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(404, {"error": "not found"})
         try:
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
-            return self._json(200, service.recipe_from_youtube(body.get("url", "")))
+            return self._json(200, service.create(body))
         except (ValueError, FileNotFoundError) as e:
             return self._json(400, {"error": str(e)})
         except Exception as e:  # noqa: BLE001

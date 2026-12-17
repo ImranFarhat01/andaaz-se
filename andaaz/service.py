@@ -1,6 +1,6 @@
-"""One function per API route, shared by the local server and the AWS Lambda handlers.
+"""One function per API route, shared by the local server and the AWS Lambda handler.
 
-Storage is a folder locally (out/api/) and S3 + DynamoDB on AWS (see andaaz/handlers.py).
+Storage: a folder locally (out/api/), a DynamoDB table on AWS (env ANDAAZ_TABLE).
 """
 from __future__ import annotations
 
@@ -15,6 +15,23 @@ from .rules import extract
 from .youtube import fetch_captions, video_id
 
 STORE = Path(os.environ.get("ANDAAZ_STORE", "out/api"))
+TABLE = os.environ.get("ANDAAZ_TABLE")   # set in Lambda by the CDK stack
+
+
+def _table():
+    import boto3
+    return boto3.resource("dynamodb").Table(TABLE)
+
+
+def _save(recipe: dict) -> None:
+    body = json.dumps(recipe, ensure_ascii=False)
+    if TABLE:
+        _table().put_item(Item={"id": recipe["id"], "created": int(time.time()), "title": recipe.get("title") or "",
+                                "channel": (recipe.get("video") or {}).get("channel") or "",
+                                "n": len(recipe["ingredients"]), "body": body})
+        return
+    STORE.mkdir(parents=True, exist_ok=True)
+    (STORE / f"{recipe['id']}.json").write_text(body, encoding="utf-8")
 
 
 def build_recipe(vtt: Path, meta: dict) -> dict:
@@ -36,17 +53,47 @@ def recipe_from_youtube(url: str) -> dict:
         return cached
     vtt, meta = fetch_captions(url, STORE / "captions")
     recipe = build_recipe(vtt, meta)
-    STORE.mkdir(parents=True, exist_ok=True)
-    (STORE / f"{vid}.json").write_text(json.dumps(recipe, ensure_ascii=False, indent=2), encoding="utf-8")
+    _save(recipe)
     return recipe
 
 
+def recipe_from_vtt(vtt_text: str, url: str = "", title: str = "") -> dict:
+    """Fallback when YouTube blocks caption downloads (common from cloud IPs): send the .vtt text itself."""
+    vid = video_id(url) if url else "upload-" + str(abs(hash(vtt_text)) % 10**10)
+    STORE.mkdir(parents=True, exist_ok=True)
+    f = STORE / f"{vid}.hi.vtt"
+    f.write_text(vtt_text, encoding="utf-8")
+    recipe = build_recipe(f, {"id": vid, "title": title or None})
+    _save(recipe)
+    return recipe
+
+
+def create(body: dict) -> dict:
+    if body.get("vtt"):
+        return recipe_from_vtt(body["vtt"], body.get("url", ""), body.get("title", ""))
+    return recipe_from_youtube(body.get("url", ""))
+
+
+def _valid_id(rid: str) -> bool:
+    return 0 < len(rid) <= 40 and rid.replace("-", "").replace("_", "").isalnum()
+
+
 def get_recipe(rid: str) -> dict | None:
+    if not _valid_id(rid):
+        return None
+    if TABLE:
+        item = _table().get_item(Key={"id": rid}).get("Item")
+        return json.loads(item["body"]) if item else None
     f = STORE / f"{rid}.json"
-    return json.loads(f.read_text(encoding="utf-8")) if f.exists() and rid.replace("-", "").replace("_", "").isalnum() else None
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
 
 
 def list_recipes() -> list[dict]:
+    if TABLE:
+        items = _table().scan(ProjectionExpression="id, title, channel, n, created", Limit=200).get("Items", [])
+        items.sort(key=lambda i: int(i.get("created", 0)), reverse=True)
+        return [{"id": i["id"], "title": i.get("title"), "channel": i.get("channel"), "ingredients": int(i.get("n", 0))}
+                for i in items[:50]]
     out = []
     for f in sorted(STORE.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True):
         r = json.loads(f.read_text(encoding="utf-8"))
