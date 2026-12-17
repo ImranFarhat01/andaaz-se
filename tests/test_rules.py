@@ -62,3 +62,12 @@ def test_later_mention_with_unit_beats_bare_number():
     t = {"segments": [{"t": 0, "end": 3, "text": "दो गाजर"}, {"t": 10, "end": 13, "text": "एक किलो गाजर लीजिए"}]}
     r = {i["key"]: i for i in finalize(extract(t), None)["ingredients"]}
     assert r["carrot"]["amount"] == 1000 and r["carrot"]["t"] < 3
+
+
+def test_alternatives_and_negations_are_skipped():
+    t = {"segments": [{"t": 0, "end": 5, "text": "मलाई वाली या बिना मलाई वाली कोई भी दूध"},
+                      {"t": 6, "end": 9, "text": "अब दो कप दूध डालें"},
+                      {"t": 10, "end": 15, "text": "आप इसमें पिस्ता नहीं डाले, आधी छोटी चम्मच इलायची का पाउडर डाल दें"}]}
+    r = {i["key"]: i for i in finalize(extract(t), None)["ingredients"]}
+    assert "cream" not in r and "milk" in r
+    assert r["cardamom_powder"]["amount"] == 1.12    # 0.5 tsp x 5 ml x 0.45

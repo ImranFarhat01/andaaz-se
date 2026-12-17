@@ -107,6 +107,9 @@ Amount coverage = share of labelled amounts for which a number was produced at a
 | Version | Clips | Recall | Precision | Amount coverage | Median error | Within ±25% |
 | --- | --- | --- | --- | --- | --- | --- |
 | Day 1 baseline (free engine, YouTube captions + rules) | 1 | 100% | 80% | 50% | 0% | 75% |
+| + chammach = tbsp, "छोटी चम्मच", skip alternatives ("या बिना", "की जगह") | 1 | 100% | 89% | 50% | 0% | 100% |
+
+The 4 missing amounts (khoya, cashews, almonds, raisins) are never spoken in this video, only shown. They come out as low confidence, which is correct; filling them is the job of the vision step.
 
 ## Built with AI coding tools
 

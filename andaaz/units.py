@@ -63,6 +63,8 @@ UNIT_WORDS: dict[str, str] = {
     "tsp": "tsp", "teaspoon": "tsp", "चाय_का_चम्मच": "tsp", "chai_ka_chammach": "tsp",
     "tbsp": "tbsp", "tablespoon": "tbsp", "bada_chammach": "tbsp", "बड़ा_चम्मच": "tbsp", "बडा_चम्मच": "tbsp",
     "chhota_chammach": "tsp", "chota_chammach": "tsp", "छोटा_चम्मच": "tsp",
+    "chhoti_chammach": "tsp", "choti_chammach": "tsp", "छोटी_चम्मच": "tsp",
+    "badi_chammach": "tbsp", "बडी_चम्मच": "tbsp",
     # cups / glasses
     "cup": "cup", "cups": "cup", "कप": "cup", "spoons": "chammach", "teaspoons": "tsp", "tablespoons": "tbsp",
     "katoris": "katori", "glasses": "glass", "glass": "glass", "gilas": "glass", "गिलास": "glass",
@@ -107,7 +109,8 @@ def _tokens(phrase: str) -> list[str]:
         s = s.replace(k, f" {v} ")
     # glue multi-word units so they become one token
     for multi in ("chai ka chammach", "चाय का चम्मच", "bada chammach", "बड़ा चम्मच", "बडा चम्मच",
-                  "chhota chammach", "chota chammach", "छोटा चम्मच"):
+                  "chhota chammach", "chota chammach", "छोटा चम्मच",
+                  "chhoti chammach", "choti chammach", "छोटी चम्मच", "badi chammach", "बड़ी चम्मच", "बडी चम्मच"):
         s = s.replace(multi, multi.replace(" ", "_"))
     s = re.sub(r"(\d)([a-z\u0900-\u097f])", r"\1 \2", s)   # "200g" -> "200 g"
     s = re.sub(r"[,.;:!?()\"'।]", " ", s.replace("½", " 0.5 "))

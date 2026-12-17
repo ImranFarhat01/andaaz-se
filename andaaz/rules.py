@@ -11,6 +11,10 @@ from . import units
 from .ingredients import _INDEX, _norm, get
 
 MAX_NGRAM = 3
+# words that mark an ingredient as an alternative or as NOT used:
+# "मलाई वाली या बिना मलाई वाली", "इसकी जगह मिल्क पाउडर", "नहीं तो मलाई", "पिस्ता नहीं डाले"
+ALT_MARKERS = {"बिना", "जगह", "नहीं", "नही", "bina", "jagah", "nahi", "nahin", "instead", "without", "optional"}
+ALT_WINDOW = 4
 WINDOW = 4   # amount words searched this many tokens before / after the name
 
 
@@ -82,6 +86,7 @@ def _stream(transcript: dict | None) -> tuple[list[str], list[float]]:
 
 def extract(transcript: dict | None, events: list[dict] | None = None, min_video_conf: float = 85.0) -> dict:
     found: dict[str, dict] = {}
+    alt_only: dict[str, float] = {}
     toks, times = _stream(transcript)
     i = 0
     while i < len(toks):
@@ -91,6 +96,11 @@ def extract(transcript: dict | None, events: list[dict] | None = None, min_video
             continue
         key, n = m
         phrase = _amount(toks, i, i + n)
+        window = toks[max(0, i - ALT_WINDOW): i + n + ALT_WINDOW]
+        if not phrase and any(w in ALT_MARKERS for w in window):
+            alt_only.setdefault(key, times[i])   # only an alternative mention so far
+            i += n
+            continue
         prev = found.get(key)
         # keep the first mention's time, but take a later mention's amount if it is more specific
         if prev is None or _score(phrase) > _score(prev["phrase"]):
