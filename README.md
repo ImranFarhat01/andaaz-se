@@ -184,6 +184,21 @@ Caveat: the parser was tuned on these same 3 clips, so these are training number
 
 The dictionary was extended after seeing this clip's misses, so its second row is no longer fully held-out; fresh clips will be used for the next held-out number.
 
+**Fresh held-out clip #5** (sarson ka saag + makke ki roti, 17 ingredients, two recipes in one video), scored with no tuning at all:
+
+| Clips | Recall | Precision | Amount coverage | Median error | Within ±25% |
+| --- | --- | --- | --- | --- | --- |
+| Clip 5 alone | 88% | 71% | 67% | 53% | 40% |
+| All held-out (clips 4 + 5) | 87% | 76% | 43% | 53% | 42% |
+
+What went wrong on clip 5, in order of impact:
+- **A spoon with no number** ("छोटी चम्मच हींग", "छोटी चम्मच अजवाइन") is read as 1 tsp, but the description says 1/4 tsp, so it is off by 300%. These should be marked *low* confidence instead of medium.
+- **Two recipes in one video.** Makka flour (1/4 cup in the saag, 2 cups in the roti) and salt (1 tsp and 1/2 tsp) are each counted once, so only one portion is found.
+- **A different measure than the description.** Green chillies are said as "दो छोटी चम्मच" chopped (about 5 g), while the description says 5 chillies (about 15 g).
+- Missed: oil and whole dry red chillies. Extra: onion, garlic and wheat flour are mentioned in the video but not in the description.
+
+The only code change made while scoring it was a real bug fix: decimals like "1.5 tsp" were split into "1" and "5". That change touches no Hindi parsing.
+
 What went wrong on the held-out clip (alsi ke laddu, 13 ingredients): 6 ingredients (oats, walnuts, makhana, black pepper, cinnamon, dry ginger) are not in the ingredient dictionary yet, and the cook mostly names ingredients without saying amounts (they are only in the description). The next fix is a much larger Indian pantry dictionary; held-out numbers will be re-measured on new clips after that.
 
 Known misses on clip 2: auto-captions turn "हेल्दी" into "हल्दी" and "गुड़" into "गोल्ड", so "हाफ केजी गुड़" is lost; the speaker says "वन टेबल स्पून हल्दी" while the description says 1 tsp (counted as a 200% error).

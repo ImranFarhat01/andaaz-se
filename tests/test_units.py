@@ -63,3 +63,9 @@ def test_lookup(name, key):
 
 def test_unknown_ingredient():
     assert lookup_ingredient("xyz blah") is None
+
+
+def test_decimal_amounts_are_not_split():
+    from andaaz.units import parse_quantity
+    assert parse_quantity("1.5 tsp") == (1.5, "tsp")
+    assert parse_quantity("0.25 cup.") == (0.25, "cup")

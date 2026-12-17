@@ -117,7 +117,9 @@ def _tokens(phrase: str) -> list[str]:
                   "टेबल स्पून", "टी स्पून", "table spoon", "tea spoon"):
         s = s.replace(multi, multi.replace(" ", "_"))
     s = re.sub(r"(\d)([a-z\u0900-\u097f])", r"\1 \2", s)   # "200g" -> "200 g"
-    s = re.sub(r"[,.;:!?()\"'।]", " ", s.replace("½", " 0.5 "))
+    s = s.replace("½", " 0.5 ")
+    s = re.sub(r"(?<!\d)\.|\.(?!\d)", " ", s)          # keep decimal points: "1.5 tsp"
+    s = re.sub(r"[,;:!?()\"'।]", " ", s)
     return s.split()
 
 

@@ -1,0 +1,129 @@
+{
+ "clip": "sarson_saag_makki_roti",
+ "group": "youtube_measured",
+ "split": "test",
+ "url": "https://youtu.be/scqJKXyc_kI",
+ "title": "Sarson ka saag & makke ki roti",
+ "source": "Held-out test clip #5: parser NOT tuned on it. Two recipes in one video; makka flour and salt appear in both and are labelled as totals. Amounts from the video description converted with the standard sizes in data/units.json. Timestamps not labelled.",
+ "ingredients": [
+  {
+   "name": "mustard greens",
+   "amount": 500.0,
+   "unit": "g",
+   "described": "black mustard leaves 500g",
+   "t": null
+  },
+  {
+   "name": "palak",
+   "amount": 250.0,
+   "unit": "g",
+   "described": "spinach 250g",
+   "t": null
+  },
+  {
+   "name": "bathua",
+   "amount": 250.0,
+   "unit": "g",
+   "described": "lamb's quarters 250g",
+   "t": null
+  },
+  {
+   "name": "fenugreek leaves",
+   "amount": 45.0,
+   "unit": "g",
+   "described": "fenugreek leaves 40-50g",
+   "t": null
+  },
+  {
+   "name": "hara dhaniya",
+   "amount": null,
+   "unit": "g",
+   "described": "green coriander (no amount)",
+   "t": null
+  },
+  {
+   "name": "tamatar",
+   "amount": 200.0,
+   "unit": "g",
+   "described": "raw tomato 2 no.",
+   "t": null
+  },
+  {
+   "name": "makka atta",
+   "amount": 324.0,
+   "unit": "g",
+   "described": "1/4 cup (saag) + 2 cup (roti), labelled as the total",
+   "t": null
+  },
+  {
+   "name": "oil",
+   "amount": 30.0,
+   "unit": "ml",
+   "described": "2 tbsp",
+   "t": null
+  },
+  {
+   "name": "ghee",
+   "amount": 27.0,
+   "unit": "g",
+   "described": "2 tbsp",
+   "t": null
+  },
+  {
+   "name": "jeera",
+   "amount": 1.0,
+   "unit": "g",
+   "described": "1/2 tsp",
+   "t": null
+  },
+  {
+   "name": "hing",
+   "amount": 0.75,
+   "unit": "g",
+   "described": "1/4 tsp",
+   "t": null
+  },
+  {
+   "name": "hari mirch",
+   "amount": 15.0,
+   "unit": "g",
+   "described": "5 no.",
+   "t": null
+  },
+  {
+   "name": "adrak",
+   "amount": 6.0,
+   "unit": "g",
+   "described": "2 tsp grated (+ julienne for garnish, no amount)",
+   "t": null
+  },
+  {
+   "name": "dry red chilli",
+   "amount": null,
+   "unit": "g",
+   "described": "2 no. whole dry red chilli (no reliable gram weight; recall only)",
+   "t": null
+  },
+  {
+   "name": "kashmiri lal mirch",
+   "amount": 2.0,
+   "unit": "g",
+   "described": "1 tsp",
+   "t": null
+  },
+  {
+   "name": "namak",
+   "amount": 9.0,
+   "unit": "g",
+   "described": "1 tsp (saag) + 1/2 tsp (roti), labelled as the total",
+   "t": null
+  },
+  {
+   "name": "ajwain",
+   "amount": 0.5,
+   "unit": "g",
+   "described": "1/4 tsp",
+   "t": null
+  }
+ ]
+}
