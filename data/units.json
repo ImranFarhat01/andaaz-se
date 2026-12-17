@@ -1,0 +1,20 @@
+{
+  "_note": "Volumes are typical Indian kitchen sizes. Replace with your own: weigh 1 katori / 1 mutthi / 1 chutki of each ingredient and put the grams under calibration. Calibrated values always win.",
+  "volumes_ml": {
+    "katori": 150,
+    "mutthi": 50,
+    "chutki": 0.4,
+    "chammach": 10,
+    "tsp": 5,
+    "tbsp": 15,
+    "cup": 240,
+    "glass": 250,
+    "ladle": 60
+  },
+  "default_density": 0.6,
+  "calibration": {
+    "katori": {},
+    "mutthi": {},
+    "chutki": {}
+  }
+}

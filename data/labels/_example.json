@@ -1,0 +1,14 @@
+{
+  "example": true,
+  "clip": "gajar_halwa_mummy",
+  "group": "home",
+  "source": "Recorded at home, ingredients weighed on a kitchen scale before cooking",
+  "ingredients": [
+    {"name": "gajar", "amount": 1000, "unit": "g", "t": 5},
+    {"name": "ghee", "amount": 60, "unit": "g", "t": 20},
+    {"name": "doodh", "amount": 500, "unit": "ml", "t": 95},
+    {"name": "cheeni", "amount": 150, "unit": "g", "t": 300},
+    {"name": "elaichi powder", "amount": 2, "unit": "g", "t": 340},
+    {"name": "kaju", "amount": 20, "unit": "g", "t": 360}
+  ]
+}
