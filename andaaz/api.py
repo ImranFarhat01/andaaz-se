@@ -92,7 +92,7 @@ def _route(method: str, path: str, raw) -> tuple[int, object]:
             return 200, service.create(validate(body))
         raise ApiError(405, "method", "Method not allowed.")
     if path.startswith("/api/recipes/") and method == "GET":
-        r = service.get_recipe(path.rsplit("/", 1)[-1])
+        r = service.get_current(path.rsplit("/", 1)[-1])
         if not r:
             raise ApiError(404, "not_found", "No recipe with that id.")
         return 200, r

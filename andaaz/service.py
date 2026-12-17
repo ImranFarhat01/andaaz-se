@@ -18,6 +18,8 @@ from .youtube import fetch_captions, video_id
 
 STORE = Path(os.environ.get("ANDAAZ_STORE", "out/api"))
 TABLE = os.environ.get("ANDAAZ_TABLE")   # set in Lambda by the CDK stack
+# bump when the recipe format changes, so saved recipes are rebuilt instead of served stale
+VERSION = 2   # 2: written method (Hindi + English steps)
 
 
 def _table():
@@ -45,7 +47,8 @@ def build_recipe(vtt: Path, meta: dict) -> dict:
     recipe["title"] = meta.get("title") or recipe.get("title")
     recipe["video"] = {k: meta.get(k) for k in ("id", "title", "channel", "duration")}
     recipe["meta"] = {"engine": "free", "speech": "youtube-captions", "extract": "rules",
-                      "seconds": round(time.time() - t0, 2), "caption_lines": len(transcript["segments"])}
+                      "seconds": round(time.time() - t0, 2), "caption_lines": len(transcript["segments"]),
+                      "version": VERSION}
     recipe["id"] = meta["id"]
     return recipe
 
@@ -53,9 +56,13 @@ def build_recipe(vtt: Path, meta: dict) -> dict:
 def recipe_from_youtube(url: str) -> dict:
     vid = video_id(url)
     cached = get_recipe(vid)
-    if cached:
+    if cached and (cached.get("meta") or {}).get("version") == VERSION:
         return cached
-    vtt, meta = fetch_captions(url, STORE / "captions")
+    saved = STORE / "captions" / f"{vid}.hi.vtt"
+    if cached and saved.exists():          # older format: rebuild from the saved captions, no download
+        vtt, meta = saved, {**(cached.get("video") or {}), "id": vid}
+    else:
+        vtt, meta = fetch_captions(url, STORE / "captions")
     recipe = build_recipe(vtt, meta)
     _save(recipe)
     return recipe
@@ -91,6 +98,14 @@ def get_recipe(rid: str) -> dict | None:
         return json.loads(item["body"]) if item else None
     f = STORE / f"{rid}.json"
     return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+
+
+def get_current(rid: str) -> dict | None:
+    """get_recipe, but a recipe saved in an older format is rebuilt from its saved captions first."""
+    r = get_recipe(rid)
+    if r and (r.get("meta") or {}).get("version") != VERSION and (STORE / "captions" / f"{rid}.hi.vtt").exists():
+        return recipe_from_youtube(f"https://youtu.be/{rid}")
+    return r
 
 
 def list_recipes() -> list[dict]:

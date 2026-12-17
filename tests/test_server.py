@@ -47,3 +47,19 @@ def test_lambda_handler_with_vtt_body(tmp_path, monkeypatch):
     assert json.loads(got["body"])["id"] == "abcdefghijk"
     page = handlers.api({"requestContext": {"http": {"method": "GET"}}, "rawPath": "/"})
     assert "text/html" in page["headers"]["Content-Type"]
+
+
+def test_old_saved_recipe_is_rebuilt_with_method(tmp_path, monkeypatch):
+    monkeypatch.setattr(service, "STORE", tmp_path)
+    (tmp_path / "captions").mkdir()
+    (tmp_path / "captions" / "abcdefghijk.hi.vtt").write_text(VTT, encoding="utf-8")
+    old = {"id": "abcdefghijk", "title": "Old", "ingredients": [], "video": {"id": "abcdefghijk", "title": "Old",
+                                                                           "channel": "C"}, "meta": {}}
+    (tmp_path / "abcdefghijk.json").write_text(json.dumps(old), encoding="utf-8")
+
+    def no_network(*a, **k):
+        raise AssertionError("should rebuild from saved captions")
+    monkeypatch.setattr(service, "fetch_captions", no_network)
+    r = service.recipe_from_youtube("https://youtu.be/abcdefghijk")
+    assert r["meta"]["version"] == service.VERSION and "method" in r and r["video"]["channel"] == "C"
+    assert service.recipe_from_youtube("https://youtu.be/abcdefghijk")["meta"]["version"] == service.VERSION
