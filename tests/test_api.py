@@ -64,7 +64,7 @@ def test_youtube_block_is_502_and_crash_is_500(monkeypatch):
 
 
 def test_routes():
-    assert api.handle("GET", "/api/health") == (200, {"ok": True})
+    assert api.handle("GET", "/api/health") == (200, {"ok": True, "version": service.VERSION})
     assert api.handle("GET", "/api/recipes/nope")[0] == 404
     assert api.handle("GET", "/api/recipes/../../etc")[0] == 404
     assert api.handle("DELETE", "/api/recipes")[0] == 405

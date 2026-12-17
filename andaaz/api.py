@@ -78,7 +78,7 @@ def handle(method: str, path: str, raw: bytes | str | None = None) -> tuple[int,
 
 def _route(method: str, path: str, raw) -> tuple[int, object]:
     if path == "/api/health":
-        return 200, {"ok": True}
+        return 200, {"ok": True, "version": service.VERSION}
     if path == "/api/recipes":
         if method == "GET":
             return 200, service.list_recipes()

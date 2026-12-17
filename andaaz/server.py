@@ -28,6 +28,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-store")   # always serve the latest page and data
         self.end_headers()
         self.wfile.write(body)
 
@@ -55,8 +56,13 @@ class Handler(BaseHTTPRequestHandler):
 
 def main() -> None:
     port = int(os.environ.get("PORT", "8000"))
-    print(f"Andaaz Se demo on http://localhost:{port}  (Ctrl+C to stop)")
-    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    try:
+        httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    except OSError:
+        raise SystemExit(f"Port {port} is already in use: an older copy of the server is probably still running. "
+                         "Close that terminal (or press Ctrl+C in it) and start again.") from None
+    print(f"Andaaz Se demo (recipe format v{routes.service.VERSION}) on http://localhost:{port}  (Ctrl+C to stop)")
+    httpd.serve_forever()
 
 
 if __name__ == "__main__":

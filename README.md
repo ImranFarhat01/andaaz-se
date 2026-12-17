@@ -70,7 +70,7 @@ Paste a Hindi recipe link (or press **Gajar halwa**). The page shows grams, what
 | `POST` | `/api/recipes` | `{"url": "<YouTube link>"}` or `{"vtt": "<caption text>", "url"?, "title"?}` → recipe |
 | `GET` | `/api/recipes` | recent recipes |
 | `GET` | `/api/recipes/<id>` | one recipe |
-| `GET` | `/api/health` | `{"ok": true}` |
+| `GET` | `/api/health` | `{"ok": true, "version": 2}` |
 
 Errors are always `{"error": "...", "code": "...", "request_id": "..."}` with a fitting status: 400 bad input, 413 too large, 422 no Hindi captions, 502 YouTube refused, 500 never leaks internals.
 
