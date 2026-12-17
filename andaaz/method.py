@@ -135,17 +135,20 @@ def _actions(norm: list[str]) -> list[str]:
     return [a for a, _ in _ACTIONS if a in found]
 
 
-def _ingredients(norm: list[str]) -> list[str]:
-    keys, i = [], 0
+def _ingredients(norm: list[str]) -> tuple[list[str], dict[str, str]]:
+    """Ingredient keys in order, plus {key: alternative} for "काजू या बादाम" (cashews or almonds)."""
+    keys, alts, i = [], {}, 0
     while i < len(norm):
         m = rules._match(norm, i)
         if m:
-            if m[0] not in keys and not (i and norm[i - 1] in ("या", "or")):   # "तेल या घी": the second is an option
+            if i and norm[i - 1] in ("या", "or") and keys:
+                alts.setdefault(keys[-1], m[0])
+            elif m[0] not in keys:
                 keys.append(m[0])
             i += m[1]
         else:
             i += 1
-    return keys
+    return keys, alts
 
 
 def _clean_hi(words: list[str]) -> str:
@@ -170,9 +173,11 @@ def _amount_text(item: dict) -> str:
     a, u = item.get("amount"), item.get("amount_unit")
     if a is None or not item.get("phrase"):
         return ""
+    # same rounding as the ingredient table on the web page
     if u in ("g", "ml") and a >= 1000:
-        return f"{a / 1000:g} {'kg' if u == 'g' else 'L'}"
-    return f"{round(a, 1):g} {u}" if a < 10 else f"{round(a):g} {u}"
+        return f"{round(a / 100) / 10:g} {'kg' if u == 'g' else 'L'}"
+    n = round(a / 5) * 5 if a >= 100 else round(a) if a >= 10 else round(a, 1)
+    return f"{n:g} {u}"
 
 
 def _join(names: list[str]) -> str:
@@ -195,6 +200,9 @@ def english(step: dict, recipe_items: dict[str, dict]) -> str:
         name = ing.en if ing else k
         if k in grated:
             name = "grated " + name
+        alt = get(step.get("alts", {}).get(k, "")) if step.get("alts", {}).get(k) else None
+        if alt:
+            name = f"{name} or {alt.en}"
         amt = step["amounts"].get(k)
         names.append(f"{name} ({amt})" if amt else name)
     heat = next((h for w in norm for p, h in _HEAT if w.startswith(p) and (w != "लो" or "फ्लेम" in norm or "आंच" in norm)),
@@ -266,7 +274,7 @@ def build_method(transcript: dict, recipe: dict | None = None) -> list[dict]:
         acts = _actions(norm)
         if not acts:
             continue
-        keys = _ingredients(norm)
+        keys, alts = _ingredients(norm)
         hi = _clean_hi(raw)
         if len(hi) < 6:
             continue
@@ -276,10 +284,11 @@ def build_method(transcript: dict, recipe: dict | None = None) -> list[dict]:
             prev["hi"] = prev["hi"][:-1] + ", " + hi[0].lower() + hi[1:]
             prev["actions"] = [a for a, _ in _ACTIONS if a in prev["actions"] or a in acts]
             prev["ingredients"] += [k for k in keys if k not in prev["ingredients"]]
+            prev["alts"].update(alts)
             prev["_norm"] += norm
             prev["_end"], prev["_n"] = t1, prev["_n"] + 1
             continue
-        steps.append({"t": t0, "hi": hi, "actions": acts, "ingredients": keys, "_norm": norm, "_end": t1, "_n": 1})
+        steps.append({"t": t0, "hi": hi, "actions": acts, "ingredients": keys, "alts": alts, "_norm": norm, "_end": t1, "_n": 1})
     # show each amount once: at the step where it was said, else at the first step naming the ingredient
     used: set[str] = set()
     for s in steps:

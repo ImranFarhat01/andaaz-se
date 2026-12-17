@@ -40,7 +40,7 @@ def test_english_has_actions_amounts_heat_and_time():
     assert "grated carrot" in en
     assert "on medium heat for 10 minutes" in en
     assert "Cover and cook on low heat for 15 minutes." in en
-    assert "Add sugar (102 g)." in en
+    assert "Add sugar (100 g)." in en
     assert "Turn off the heat." in en
 
 
