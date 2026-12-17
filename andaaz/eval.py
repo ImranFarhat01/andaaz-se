@@ -35,6 +35,7 @@ def score_clip(label: dict, recipe: dict) -> dict:
         pred.setdefault(i.get("key") or _key(i.get("name", "")), i)
     matched = [k for k in truth if k in pred]
     errs, ts_hits, by_conf = [], [], {"high": [], "medium": [], "low": []}
+    n_true_amt = sum(1 for k in truth if truth[k].get("amount"))
     for k in matched:
         t, p = truth[k], pred[k]
         if t.get("t") is not None and p.get("t") is not None:
@@ -45,7 +46,7 @@ def score_clip(label: dict, recipe: dict) -> dict:
             by_conf.setdefault(p.get("confidence", "low"), []).append(e)
     return {
         "clip": label.get("clip"), "group": label.get("group"),
-        "n_true": len(truth), "n_pred": len(pred), "n_match": len(matched),
+        "n_true": len(truth), "n_pred": len(pred), "n_match": len(matched), "n_true_amount": n_true_amt,
         "missed": sorted(set(truth) - set(pred)), "extra": sorted(set(pred) - set(truth)),
         "errors": errs, "ts_hits": ts_hits, "by_conf": by_conf,
     }
@@ -66,6 +67,7 @@ def summarize(rows: list[dict]) -> dict:
         "median_abs_err_pct": pct(statistics.median(errs) if errs else None),
         "within_25pct": pct(sum(e <= 0.25 for e in errs) / len(errs) if errs else None),
         "amount_items": len(errs),
+        "amount_coverage_pct": pct(len(errs) / sum(r["n_true_amount"] for r in rows) if sum(r["n_true_amount"] for r in rows) else None),
         "timestamp_hit_pct": pct(sum(hits) / len(hits) if hits else None),
         "median_err_by_conf_pct": {c: pct(statistics.median(v)) if v else None for c, v in conf.items()},
         "count_by_conf": {c: len(v) for c, v in conf.items()},

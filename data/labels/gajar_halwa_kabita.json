@@ -1,0 +1,18 @@
+{
+  "clip": "gajar_halwa_kabita",
+  "group": "youtube_measured",
+  "url": "https://youtu.be/Itmgm80jDJA",
+  "creator": "Kabita's Kitchen",
+  "title": "Gajar ka halwa (serves 4)",
+  "source": "Amounts from the video description, converted with the standard sizes and densities in data/units.json and andaaz/ingredients.py (cup 240 ml, tbsp 15 ml). Timestamps not labelled yet.",
+  "ingredients": [
+    {"name": "gajar", "amount": 500, "unit": "g", "described": "500 grams (grated)", "t": null},
+    {"name": "cheeni", "amount": 102, "unit": "g", "described": "1/2 cup", "t": null},
+    {"name": "doodh", "amount": 480, "unit": "ml", "described": "2 cups", "t": null},
+    {"name": "khoya", "amount": 36, "unit": "g", "described": "1/4 cup", "t": null},
+    {"name": "ghee", "amount": 54.6, "unit": "g", "described": "1/4 cup", "t": null},
+    {"name": "kaju", "amount": 16.5, "unit": "g", "described": "2 tbsp", "t": null},
+    {"name": "kishmish", "amount": 18, "unit": "g", "described": "2 tbsp", "t": null},
+    {"name": "badam", "amount": 16.5, "unit": "g", "described": "2 tbsp", "t": null}
+  ]
+}

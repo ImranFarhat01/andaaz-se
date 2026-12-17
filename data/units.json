@@ -4,7 +4,7 @@
     "katori": 150,
     "mutthi": 50,
     "chutki": 0.4,
-    "chammach": 10,
+    "chammach": 15,
     "tsp": 5,
     "tbsp": 15,
     "cup": 240,
@@ -20,6 +20,7 @@
   "_sources": {
     "cup": "240 ml, the US customary cup used by most Indian recipe sites and measuring-cup sets",
     "tsp/tbsp": "5 ml / 15 ml, standard measuring spoons",
+    "chammach": "15 ml (tablespoon): in recipe videos a plain 'chammach' is usually a tablespoon; e.g. Kabita's Kitchen says 'chaar chammach ghee' for 1/4 cup = 4 tbsp",
     "katori": "150 ml, typical small steel katori (common range 120-180 ml); main source of error, flagged medium confidence",
     "mutthi/chutki": "Handful ~50 ml and pinch ~0.4 ml, approximate kitchen conventions",
     "densities": "Per-ingredient g/ml in andaaz/ingredients.py, approximated from USDA FoodData Central household weights (grams per cup)"

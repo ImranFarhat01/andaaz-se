@@ -3,7 +3,7 @@ import pytest
 from andaaz.ingredients import lookup_ingredient
 from andaaz.units import convert_measure, parse_quantity
 
-UNITS = {"volumes_ml": {"katori": 150, "mutthi": 50, "chutki": 0.4, "chammach": 10, "tsp": 5,
+UNITS = {"volumes_ml": {"katori": 150, "mutthi": 50, "chutki": 0.4, "chammach": 15, "tsp": 5,
                         "tbsp": 15, "cup": 240, "glass": 250, "ladle": 60},
          "default_density": 0.6, "calibration": {"katori": {"atta": 120}}}
 
@@ -14,13 +14,14 @@ UNITS = {"volumes_ml": {"katori": 150, "mutthi": 50, "chutki": 0.4, "chammach": 
     ("ek katori", "atta", 120, "g"),               # home calibration wins
     ("aadha cup", "sugar", 102, "g"),              # 0.5 x 240 x 0.85
     ("1/2 cup", "cheeni", 102, "g"),
+    ("2 cups", "milk", 480, "ml"),
     ("डेढ़ कप", "दूध", 360, "ml"),                 # liquids in ml
     ("sawa cup", "doodh", 300, "ml"),              # 1.25 x 240
     ("paune do cup", "pani", 420, "ml"),           # 1.75 x 240
     ("ek chutki", "hing", 0.24, "g"),              # 0.4 ml x 0.6
     ("एक चुटकी", "नमक", 0.48, "g"),
     ("ek mutthi", "chawal", 42.5, "g"),            # 50 x 0.85
-    ("do chammach", "ghee", 18, "g"),              # 2 x 10 x 0.91 = 18.2 -> 18
+    ("do chammach", "ghee", 27.5, "g"),            # 2 x 15 x 0.91 = 27.3 -> 27.5
     ("ek bada chammach", "ghee", 13.5, "g"),       # tbsp 15 x 0.91 = 13.65 -> 13.5
     ("chhota chammach", "haldi", 2.5, "g"),        # tsp 5 x 0.5
     ("ek chai ka chammach", "jeera", 2, "g"),      # 5 x 0.4

@@ -64,7 +64,8 @@ UNIT_WORDS: dict[str, str] = {
     "tbsp": "tbsp", "tablespoon": "tbsp", "bada_chammach": "tbsp", "बड़ा_चम्मच": "tbsp", "बडा_चम्मच": "tbsp",
     "chhota_chammach": "tsp", "chota_chammach": "tsp", "छोटा_चम्मच": "tsp",
     # cups / glasses
-    "cup": "cup", "कप": "cup", "glass": "glass", "gilas": "glass", "गिलास": "glass",
+    "cup": "cup", "cups": "cup", "कप": "cup", "spoons": "chammach", "teaspoons": "tsp", "tablespoons": "tbsp",
+    "katoris": "katori", "glasses": "glass", "glass": "glass", "gilas": "glass", "गिलास": "glass",
     "kadchhi": "ladle", "karchi": "ladle", "kalchhi": "ladle", "करछी": "ladle", "ladle": "ladle",
     # metric
     "g": "g", "gm": "g", "gram": "g", "grams": "g", "gms": "g", "ग्राम": "g",

@@ -102,9 +102,11 @@ python -m andaaz.eval --engine bedrock
 
 Metrics: ingredient recall and precision, median absolute % error on amounts, share within ±25%, timestamp hit rate (±10 s), and error by confidence level.
 
-| Version | Clips | Recall | Precision | Median error | Within ±25% | Timestamp hits |
+Amount coverage = share of labelled amounts for which a number was produced at all.
+
+| Version | Clips | Recall | Precision | Amount coverage | Median error | Within ±25% |
 | --- | --- | --- | --- | --- | --- | --- |
-| Day 1 baseline | – | – | – | – | – | – |
+| Day 1 baseline (free engine, YouTube captions + rules) | 1 | 100% | 80% | 50% | 0% | 75% |
 
 ## Built with AI coding tools
 
