@@ -26,6 +26,15 @@ def _try(name: str, fn) -> bool:
     return False
 
 
+def _optional(name: str, fn) -> bool:
+    try:
+        print(f"  OK    {name}  {fn()}")
+        return True
+    except Exception as e:  # noqa: BLE001
+        print(f"  SKIP  {name}: {type(e).__name__} (fine in CloudShell; only needed on your laptop)")
+        return False
+
+
 def _hello(model_id: str):
     def call():
         r = aws.client("bedrock-runtime").converse(
@@ -60,8 +69,8 @@ def _whisper():
 def main() -> None:
     print(f"Region {aws.REGION}\n")
     print("Free engine (default, no Bedrock):")
-    _try("ffmpeg (only needed for local video runs)", lambda: shutil.which("ffmpeg") or (_ for _ in ()).throw(RuntimeError("not on PATH")))
-    w = _try("Whisper (local speech)", _whisper)
+    _optional("ffmpeg", lambda: shutil.which("ffmpeg") or (_ for _ in ()).throw(RuntimeError("not on PATH")))
+    w = _optional("Whisper (local speech)", _whisper)
     ok = _try("credentials (STS)", lambda: f"account {aws.account_id()}")
     if not ok:
         print("\nWithout AWS you can still run: python -m andaaz.pipeline clip.mp4 --no-aws" if w else "")
