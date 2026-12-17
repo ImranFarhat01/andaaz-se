@@ -51,13 +51,13 @@ _ACTIONS = [
     ("off", ("बंद",)),
     ("serve", ("सर्व",)),
 ]
-_NOT_ACTION = {"ढक्कन", "सेकंड", "सेकेंड", "तलवार", "मतलब", "मिलते", "मिलती", "मिलता", "मिले", "मिलेगा", "बेलन",
+_NOT_ACTION = {"ढक्कन", "भुना", "भुनी", "सेकंड", "सेकेंड", "तलवार", "मतलब", "मिलते", "मिलती", "मिलता", "मिले", "मिलेगा", "बेलन",
                "पकाया", "पकाते", "बंदा"}
 # clauses that are tips, options or negations, not steps
 _SKIP = {"अगर", "चाहें", "चाहे", "चाहिए", "जगह", "नहीं", "नही", "मत", "बताया", "बताती", "मार्केट", "शादियों", "होटल्स",
          "लाइक", "सब्सक्राइब", "चैनल", "वीडियो", "कमेंट",
          # "while / when / because / but / careful": explanations around a step, not the step
-         "वक्त", "जब", "क्योंकि", "लेकिन", "ध्यान", "चुका", "चुकी", "चुके"}
+         "वक्त", "प्रोसेस", "जब", "क्योंकि", "लेकिन", "ध्यान", "चुका", "चुकी", "चुके"}
 # these words are actions only when a verb follows ("गरम करेंगे"), not as adjectives ("गर्म तेल")
 _NEEDS_VERB = {"heat": ("कर",), "cool": ("कर", "होने")}
 
@@ -181,11 +181,19 @@ def _join(names: list[str]) -> str:
 
 def english(step: dict, recipe_items: dict[str, dict]) -> str:
     acts, keys, norm = step["actions"], step["ingredients"], step["_norm"]
+    grated = set()
+    for g, w in enumerate(norm):          # "घिसा हुआ गाजर": the next ingredient named is grated
+        if w.startswith(_GRATED):
+            for j in range(g + 1, min(g + 5, len(norm))):
+                m = rules._match(norm, j)
+                if m:
+                    grated.add(m[0])
+                    break
     names = []
     for k in keys:
         ing = get(k)
         name = ing.en if ing else k
-        if any(w.startswith(_GRATED) for w in norm) and k == keys[0] and "add" in acts:
+        if k in grated:
             name = "grated " + name
         amt = step["amounts"].get(k)
         names.append(f"{name} ({amt})" if amt else name)
