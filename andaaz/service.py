@@ -4,6 +4,7 @@ Storage: a folder locally (out/api/), a DynamoDB table on AWS (env ANDAAZ_TABLE)
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import time
@@ -59,7 +60,7 @@ def recipe_from_youtube(url: str) -> dict:
 
 def recipe_from_vtt(vtt_text: str, url: str = "", title: str = "") -> dict:
     """Fallback when YouTube blocks caption downloads (common from cloud IPs): send the .vtt text itself."""
-    vid = video_id(url) if url else "upload-" + str(abs(hash(vtt_text)) % 10**10)
+    vid = video_id(url) if url else "upload-" + hashlib.sha256(vtt_text.encode("utf-8")).hexdigest()[:12]
     STORE.mkdir(parents=True, exist_ok=True)
     f = STORE / f"{vid}.hi.vtt"
     f.write_text(vtt_text, encoding="utf-8")
@@ -69,6 +70,7 @@ def recipe_from_vtt(vtt_text: str, url: str = "", title: str = "") -> dict:
 
 
 def create(body: dict) -> dict:
+    """body is already validated by andaaz.api.validate."""
     if body.get("vtt"):
         return recipe_from_vtt(body["vtt"], body.get("url", ""), body.get("title", ""))
     return recipe_from_youtube(body.get("url", ""))

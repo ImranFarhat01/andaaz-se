@@ -58,7 +58,7 @@ def _test_png(w: int = 320, h: int = 240) -> bytes:
 
 def _rekognition():
     r = aws.client("rekognition").detect_labels(Image={"Bytes": _test_png()}, MaxLabels=3)
-    return "labels: " + ", ".join(l["Name"] for l in r["Labels"]) if r["Labels"] else "works (no labels on test image)"
+    return "labels: " + ", ".join(lab["Name"] for lab in r["Labels"]) if r["Labels"] else "works (no labels on test image)"
 
 
 def _whisper():
@@ -86,8 +86,10 @@ def main() -> None:
     geo = {"us": "us", "eu": "eu", "ap": "apac"}.get(aws.REGION[:2], "us")
     for m in ("amazon.nova-pro-v1:0", f"{geo}.amazon.nova-2-lite-v1:0", "global.amazon.nova-2-lite-v1:0"):
         _try(f"Bedrock {m}", _hello(m))
-    t = _try("Amazon Transcribe",
-             lambda: f"{len(aws.client('transcribe').list_transcription_jobs(MaxResults=1).get('TranscriptionJobSummaries', []))} recent jobs")
+    def _jobs() -> str:
+        r = aws.client("transcribe").list_transcription_jobs(MaxResults=1)
+        return f"{len(r.get('TranscriptionJobSummaries', []))} recent jobs"
+    t = _try("Amazon Transcribe", _jobs)
     print("\nSpeech will use", "Amazon Transcribe." if t else f"{aws.SPEECH_MODEL_ID} on Bedrock (Transcribe blocked).")
 
 

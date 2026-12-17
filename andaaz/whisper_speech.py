@@ -22,10 +22,10 @@ KITCHEN_PROMPT = ("रसोई में खाना बनाना: एक �
 @lru_cache
 def _model(size: str):
     try:
-        from faster_whisper import WhisperModel   # imported lazily: heavy, optional
+        from faster_whisper import WhisperModel  # imported lazily: heavy, optional
     except ImportError:
         raise SystemExit("Whisper is optional: pip install -r requirements-whisper.txt "
-                         "(or use --captions with a YouTube .vtt file)")
+                         "(or use --captions with a YouTube .vtt file)") from None
     cache = os.environ.get("ANDAAZ_WHISPER_DIR")   # e.g. /opt/models inside the Lambda image
     return WhisperModel(size, device="cpu", compute_type="int8", download_root=cache)
 

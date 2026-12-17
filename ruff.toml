@@ -1,0 +1,14 @@
+line-length = 140
+target-version = "py39"
+exclude = ["infra/build", "infra/cdk.out", "out"]
+
+[lint]
+select = ["E", "F", "W", "B", "I"]
+ignore = ["E731"]   # small lambdas used as formatters
+
+[lint.per-file-ignores]
+# prompt text and the ingredient table read better as one line per entry
+"andaaz/fusion.py" = ["E501"]
+"andaaz/vision.py" = ["E501"]
+"andaaz/ingredients.py" = ["E501"]
+"tests/test_captions.py" = ["W293"]   # the caption fixture keeps YouTube's whitespace-only lines

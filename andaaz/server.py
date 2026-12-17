@@ -16,10 +16,10 @@ import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import service
+from . import api as routes
 
 ROOT = Path(__file__).resolve().parent.parent
-WEB = ROOT / "web"
+WEB = (ROOT / "web").resolve()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -27,6 +27,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         self.wfile.write(body)
 
@@ -35,29 +36,21 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802
         path = self.path.split("?")[0]
-        if path == "/api/recipes":
-            return self._json(200, service.list_recipes())
-        if path.startswith("/api/recipes/"):
-            r = service.get_recipe(path.rsplit("/", 1)[-1])
-            return self._json(200, r) if r else self._json(404, {"error": "not found"})
+        if path.startswith("/api/"):
+            return self._json(*routes.handle("GET", path))
         f = (WEB / ("index.html" if path in ("", "/") else path.lstrip("/"))).resolve()
-        if not str(f).startswith(str(WEB)) or not f.is_file():
+        if not f.is_relative_to(WEB) or not f.is_file():
             return self._send(404, b"not found", "text/plain")
         self._send(200, f.read_bytes(), mimetypes.guess_type(f.name)[0] or "application/octet-stream")
 
     def do_POST(self) -> None:  # noqa: N802
-        if self.path != "/api/recipes":
-            return self._json(404, {"error": "not found"})
-        try:
-            body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
-            return self._json(200, service.create(body))
-        except (ValueError, FileNotFoundError) as e:
-            return self._json(400, {"error": str(e)})
-        except Exception as e:  # noqa: BLE001
-            return self._json(500, {"error": f"{type(e).__name__}: {e}"})
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > routes.MAX_BODY:
+            return self._json(413, {"error": "Request is too large.", "code": "too_large"})
+        self._json(*routes.handle("POST", self.path, self.rfile.read(n)))
 
     def log_message(self, fmt, *args) -> None:
-        print("  " + fmt % args)
+        pass   # andaaz.api logs every request as JSON
 
 
 def main() -> None:

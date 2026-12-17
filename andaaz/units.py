@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 from fractions import Fraction
 from pathlib import Path
 
@@ -139,7 +139,7 @@ def parse_quantity(phrase: str) -> tuple[float | None, str | None]:
     qty: float | None = None
     unit: str | None = None
     adjust = 0.0
-    for i, t in enumerate(toks):
+    for t in toks:
         if t in SAWA:
             adjust = 0.25
             continue

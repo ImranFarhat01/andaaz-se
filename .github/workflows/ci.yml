@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint and tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          allow-prereleases: true
+          cache: pip
+      - run: pip install -r requirements.txt ruff
+      - run: ruff check .
+      - run: pytest -q
+
+  infra:
+    name: CDK synth and infra tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -r requirements.txt -r infra/requirements.txt
+      - run: npm install -g aws-cdk
+      - run: python infra/build_lambda.py
+      - name: Lambda package imports and answers a request
+        working-directory: infra/build/api
+        run: |
+          python - <<'PY'
+          import json
+          from andaaz import handlers
+          vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:04.000\nआधा किलो गाजर\n"
+          r = handlers.api({"requestContext": {"http": {"method": "POST"}}, "rawPath": "/api/recipes",
+                            "body": json.dumps({"vtt": vtt})})
+          assert r["statusCode"] == 200, r
+          print(json.loads(r["body"])["ingredients"][0])
+          PY
+      - run: pytest -q infra/tests -c /dev/null
+      - name: cdk synth
+        working-directory: infra
+        run: cdk synth -q
+        env:
+          CDK_DISABLE_CLI_TELEMETRY: "true"

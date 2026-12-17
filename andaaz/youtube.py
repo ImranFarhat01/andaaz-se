@@ -21,7 +21,7 @@ def fetch_captions(url: str, out_dir: Path, lang: str = "hi") -> tuple[Path, dic
     vid = video_id(url)
     out_dir.mkdir(parents=True, exist_ok=True)
     opts = {"skip_download": True, "writesubtitles": True, "writeautomaticsub": True,
-            "subtitleslangs": [lang], "subtitlesformat": "vtt", "quiet": True, "no_warnings": True,
+            "subtitleslangs": [lang], "subtitlesformat": "vtt", "quiet": True, "no_warnings": True, "socket_timeout": 15, "retries": 2,
             "outtmpl": str(out_dir / f"{vid}.%(ext)s")}
     with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info(f"https://www.youtube.com/watch?v={vid}", download=True)

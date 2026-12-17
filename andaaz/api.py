@@ -1,0 +1,99 @@
+"""HTTP routes shared by the local server (andaaz.server) and AWS Lambda (andaaz.handlers).
+
+    POST /api/recipes        {"url": "<YouTube link>"}  or  {"vtt": "<caption text>", "url"?, "title"?}
+    GET  /api/recipes        recent recipes
+    GET  /api/recipes/<id>   one recipe
+    GET  /api/health         liveness check
+
+Every response is (status, JSON-able body). Errors are {"error": message, "code": short_code}
+and never leak stack traces; details go to the structured log with a request id.
+"""
+from __future__ import annotations
+
+import json
+import time
+import uuid
+
+from . import service
+from .log import log
+
+MAX_BODY = 1_500_000       # bytes; a 20-minute caption file is ~100 KB
+MAX_VTT = 1_000_000        # characters
+MAX_URL = 300
+MAX_TITLE = 200
+
+
+class ApiError(Exception):
+    def __init__(self, status: int, code: str, message: str):
+        super().__init__(message)
+        self.status, self.code, self.message = status, code, message
+
+
+def validate(body) -> dict:
+    """Return a clean request dict or raise ApiError(400)."""
+    if not isinstance(body, dict):
+        raise ApiError(400, "bad_json", "Send a JSON object.")
+    url, vtt, title = body.get("url", ""), body.get("vtt", ""), body.get("title", "")
+    for name, val, limit in (("url", url, MAX_URL), ("vtt", vtt, MAX_VTT), ("title", title, MAX_TITLE)):
+        if not isinstance(val, str):
+            raise ApiError(400, "bad_field", f"'{name}' must be text.")
+        if len(val) > limit:
+            raise ApiError(413 if name == "vtt" else 400, "too_long", f"'{name}' is longer than {limit} characters.")
+    url, title = url.strip(), title.strip()
+    if not url and not vtt:
+        raise ApiError(400, "missing_input", "Paste a YouTube link, or upload a .vtt caption file.")
+    if url:
+        try:
+            service.video_id(url)
+        except ValueError:
+            raise ApiError(400, "bad_url", "That doesn't look like a YouTube link.") from None
+    if vtt and "-->" not in vtt:
+        raise ApiError(400, "bad_vtt", "That file doesn't look like a .vtt or .srt caption file.")
+    return {"url": url, "vtt": vtt, "title": title}
+
+
+def handle(method: str, path: str, raw: bytes | str | None = None) -> tuple[int, object]:
+    rid = uuid.uuid4().hex[:12]
+    t0 = time.time()
+    status, out = 500, {"error": "Something went wrong on our side.", "code": "internal"}
+    try:
+        status, out = _route(method, path.split("?")[0].rstrip("/") or "/", raw)
+    except ApiError as e:
+        status, out = e.status, {"error": e.message, "code": e.code}
+    except FileNotFoundError as e:   # video has no Hindi captions
+        status, out = 422, {"error": str(e) or "No Hindi captions found.", "code": "no_captions"}
+    except Exception as e:  # noqa: BLE001
+        name = type(e).__name__
+        if name in ("DownloadError", "ExtractorError"):
+            status, out = 502, {"error": "YouTube didn't return captions for this video. "
+                                         "Download the .vtt with yt-dlp and upload it instead.", "code": "youtube"}
+        log("request_failed", "ERROR", rid=rid, method=method, path=path, error=name, detail=str(e)[:500])
+    if isinstance(out, dict) and status >= 400:
+        out["request_id"] = rid
+    log("request", rid=rid, method=method, path=path, status=status, ms=round(1000 * (time.time() - t0)),
+        **({"recipe": out.get("id"), "ingredients": len(out.get("ingredients", []))}
+           if status == 200 and isinstance(out, dict) and "ingredients" in out else {}))
+    return status, out
+
+
+def _route(method: str, path: str, raw) -> tuple[int, object]:
+    if path == "/api/health":
+        return 200, {"ok": True}
+    if path == "/api/recipes":
+        if method == "GET":
+            return 200, service.list_recipes()
+        if method == "POST":
+            if raw and len(raw) > MAX_BODY:
+                raise ApiError(413, "too_large", "Request is too large.")
+            try:
+                body = json.loads(raw or "{}")
+            except (ValueError, UnicodeDecodeError):
+                raise ApiError(400, "bad_json", "Request body is not valid JSON.") from None
+            return 200, service.create(validate(body))
+        raise ApiError(405, "method", "Method not allowed.")
+    if path.startswith("/api/recipes/") and method == "GET":
+        r = service.get_recipe(path.rsplit("/", 1)[-1])
+        if not r:
+            raise ApiError(404, "not_found", "No recipe with that id.")
+        return 200, r
+    raise ApiError(404, "not_found", "Not found.")

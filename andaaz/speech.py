@@ -69,8 +69,8 @@ def ensure_vocabulary(wait: bool = True) -> str | None:
     try:
         state = tr.get_vocabulary(VocabularyName=VOCAB_NAME)["VocabularyState"]
     except tr.exceptions.NotFoundException:
-        phrases = [l.strip() for l in VOCAB_FILE.read_text(encoding="utf-8").splitlines()
-                   if l.strip() and not l.startswith("#")]
+        phrases = [ln.strip() for ln in VOCAB_FILE.read_text(encoding="utf-8").splitlines()
+                   if ln.strip() and not ln.startswith("#")]
         tr.create_vocabulary(VocabularyName=VOCAB_NAME, LanguageCode="hi-IN", Phrases=phrases)
         state = "PENDING"
     while wait and state == "PENDING":

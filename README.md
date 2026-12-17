@@ -1,74 +1,108 @@
 # Andaaz Se
 
+[![CI](https://github.com/ImranFarhat01/andaaz-se/actions/workflows/ci.yml/badge.svg)](https://github.com/ImranFarhat01/andaaz-se/actions/workflows/ci.yml)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
+![AWS CDK](https://img.shields.io/badge/IaC-AWS%20CDK-orange)
+![License MIT](https://img.shields.io/badge/license-MIT-green)
+
 **Your nani's recipe video, finally with measurements.**
 
-Andaaz Se turns a Hindi home-cooking video into a measured recipe. Every "ek katori", "ek mutthi" and "chutki bhar" becomes grams or ml, with a confidence score and the video timestamp where it happened.
+Indian home cooks measure *andaaz se*, by eye: "ek katori atta", "ek mutthi chana", "chutki bhar namak". Millions of Hindi recipe videos teach this way, so anyone who tries to follow one is left guessing. Andaaz Se reads a Hindi cooking video and returns a measured recipe: every ingredient in grams or ml, a confidence level, and a ▶ button that jumps to the second it was said, so you can check it yourself.
 
-Built for the WeMakeDevs x AWS Winter Hacks hackathon (Dec 17 to 20, 2026).
+Built for the WeMakeDevs x AWS Winter Hacks hackathon (Dec 17 to 20, 2026), with winter recipes (gajar halwa, laddoo, thekua) as the test set.
 
-> Status: Day 1 MVP. A command-line pipeline that runs on AWS. The web app, Step Functions pipeline and Strands agent come on Day 2.
+![Andaaz Se recipe card for Kabita's Kitchen gajar halwa: carrot 500 g, ghee 55 g, sugar 100 g, milk 480 ml, each with what was said in Hindi, a confidence badge and a timestamp button](docs/screenshot.png)
 
-## How it works (Day 1)
+## What makes it different
 
-Two engines share the same plain-code core (unit conversion, confidence rules, eval):
+- **Built for Hindi kitchens.** It understands Hindi, Hinglish and English said in Devanagari ("टू टेबल स्पून"), feminine and masculine spoon forms, "सवा / पौने", and skips alternatives ("घी या बिना घी").
+- **Grams you can trust.** No language model does arithmetic. A tested Python function and a sourced units table (`data/units.json`) turn katori, mutthi, chutki, chammach and cups into grams using per-ingredient densities.
+- **Proof for every number.** Each amount shows the exact Hindi phrase and a timestamp into the video.
+- **Honest about uncertainty.** Vague amounts ("swaad anusaar") and ingredients that are only shown, never said, are marked low confidence instead of being invented.
+- **Measured accuracy.** A labelled test set with a held-out split, and the numbers below, including what fails.
 
+## Architecture
+
+```mermaid
+flowchart LR
+  U[Browser] -->|HTTPS| APIGW[Amazon API Gateway<br/>HTTP API, throttled]
+  APIGW --> L[AWS Lambda<br/>Python 3.12, X-Ray]
+  L -->|Hindi captions| YT[(YouTube)]
+  L --> P[Parser + unit conversion<br/>plain Python, 61 tests]
+  P --> DB[(Amazon DynamoDB<br/>recipes)]
+  L --> CW[Amazon CloudWatch<br/>JSON logs, alarms, dashboard]
+  CW --> SNS[Amazon SNS<br/>e-mail alerts]
+  subgraph video [Full-video path]
+    S3[(Amazon S3<br/>clips, 7-day expiry)] --> RK[Amazon Rekognition Video<br/>labels + on-screen text]
+    W[Whisper speech-to-text] --> P
+    RK --> P
+  end
 ```
-video.mp4
-  ├─ ffmpeg → 16 kHz FLAC → Hindi speech to text with timestamps
-  ├─ ffmpeg → 480p → S3 → what is visible and when
-  └─ ingredient + spoken amount ("दो कटोरी आटा")
-        → convert_measure (plain Python + units table) → grams / ml
-        → confidence rules (plain Python) → recipe.json (local + S3)
-```
 
-| Step | `free` engine (default) | `bedrock` engine |
+The web API (`andaaz/api.py`) is one module used both by the local server and by Lambda, so what you run on a laptop is what runs on AWS. Infrastructure is code (`infra/`, AWS CDK in Python).
+
+| Step | `free` engine (default) | `bedrock` engine (optional) |
 | --- | --- | --- |
-| Speech | Open-source Whisper (faster-whisper), on your laptop now, AWS Lambda container on Day 2 | Amazon Transcribe hi-IN, or Voxtral Small on Amazon Bedrock |
-| Vision | Amazon Rekognition Video (labels + on-screen text) | Amazon Nova Lite on Bedrock (reads frames) |
-| Recipe | Rule-based Hindi amount parser | One Nova call |
+| Speech | YouTube Hindi captions, or open-source Whisper (faster-whisper) | Amazon Transcribe hi-IN, or Voxtral Small on Amazon Bedrock |
+| Vision | Amazon Rekognition Video (labels + on-screen text) | Amazon Nova Lite on Bedrock |
+| Recipe | Rule-based Hindi amount parser | One Nova call, then the same plain-code conversion |
 
-The `free` engine needs no Bedrock access, so it runs on a brand-new AWS Free plan account.
+**Confidence:** high when speech gives an amount and the video confirms the ingredient; medium when one source gives the amount; low when the amount is vague or missing, or the sources disagree.
 
-No model does arithmetic. Grams come from `andaaz/units.py`, which is unit-tested, and from `data/units.json`, which you calibrate by weighing your own katori, mutthi and chutki.
-
-**Confidence:** high when speech gives an amount and the video confirms the ingredient; medium when only one source gives the amount; low when the amount is vague ("swaad anusaar") or the sources disagree.
-
-## AWS services used
-
-| Service | What for |
-| --- | --- |
-| Amazon S3 | Uploads (auto-deleted after 7 days), recipes |
-| Amazon Rekognition Video | Ingredients and on-screen amounts seen in the video, with timestamps |
-| AWS Lambda (Day 2, container image) | Runs Whisper and the pipeline steps |
-| Amazon Bedrock: Nova Lite, Voxtral Small | Optional `bedrock` engine |
-| Amazon Transcribe | Optional, for accounts on the Paid plan |
-
-## Demo web app (runs locally, no AWS needed)
+## Quick start (2 minutes, no AWS account needed)
 
 ```bash
-python -m andaaz.server        # open http://localhost:8000 and paste a Hindi recipe video link
+git clone https://github.com/ImranFarhat01/andaaz-se && cd andaaz-se
+python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python -m andaaz.server                               # open http://localhost:8000
 ```
 
-It fetches only the video's Hindi captions (a few KB), runs the same parser and unit conversion, and shows a recipe card: grams, what was said, confidence, and a ▶ timestamp button that jumps the embedded video to that moment. The API (`POST /api/recipes`, `GET /api/recipes`, `GET /api/recipes/<id>`) is the same one the AWS deployment serves.
+Paste a Hindi recipe link (or press **Gajar halwa**). The page shows grams, what was said, confidence and timestamp buttons. You can scale the recipe (×½ to ×4), copy the list, download JSON or print it. If YouTube refuses the caption download, upload the `.vtt` file instead.
 
-## Deploy to AWS (CDK)
+## API
 
-`infra/` holds a CDK app (Python): API Gateway HTTP API → Lambda (`andaaz.handlers.api`,
-same routes as the local server) → DynamoDB recipe table, a private S3 bucket for clips
-(7-day expiry), Rekognition permissions, X-Ray tracing, week-long CloudWatch logs and an
-optional budget alert. All services are on the AWS Free plan list. No Docker needed.
+| Method | Path | Body / result |
+| --- | --- | --- |
+| `POST` | `/api/recipes` | `{"url": "<YouTube link>"}` or `{"vtt": "<caption text>", "url"?, "title"?}` → recipe |
+| `GET` | `/api/recipes` | recent recipes |
+| `GET` | `/api/recipes/<id>` | one recipe |
+| `GET` | `/api/health` | `{"ok": true}` |
+
+Errors are always `{"error": "...", "code": "...", "request_id": "..."}` with a fitting status: 400 bad input, 413 too large, 422 no Hindi captions, 502 YouTube refused, 500 never leaks internals.
+
+## Production readiness
+
+| Area | What is in place |
+| --- | --- |
+| Infrastructure as code | AWS CDK app (`infra/`), one `cdk deploy`; Lambda is built without Docker |
+| Security | Least-privilege IAM (only `GetItem`/`PutItem`/`Scan` on one table, asserted in tests); S3 private, encrypted, TLS-only; input validation and size limits; no secrets in code (`aws login`); `nosniff` headers; output HTML-escaped |
+| Reliability | API Gateway throttling (5 req/s, burst 10); yt-dlp timeouts and retries; caption-upload fallback when YouTube blocks cloud IPs; recipe cache by video id |
+| Observability | One JSON log line per request (request id, status, latency, ingredient count); X-Ray tracing; CloudWatch alarms (errors, throttles, p95 latency, 5xx) → SNS e-mail; CloudWatch dashboard with a Logs Insights panel |
+| Cost control | Serverless, pay-per-request DynamoDB, 7-day S3 expiry, 1-week log retention, optional $5 budget alert (`-c alertEmail=…`); everything is on the AWS Free plan list |
+| Quality | GitHub Actions CI on every push: ruff lint, 61 unit tests on Python 3.12 and 3.14, CDK assertion tests, a smoke test of the built Lambda package, `cdk synth` |
+| Accessibility | Keyboard and screen-reader friendly (labels, live regions, focus styles, skip link), dark mode, reduced motion, mobile layout, print view |
+
+## Deploy to AWS
 
 ```bash
 pip install -r infra/requirements.txt && npm install -g aws-cdk
-python infra/build_lambda.py          # builds infra/build/api (code + yt-dlp)
-cd infra && cdk synth                 # works without an AWS account
-aws login && cdk bootstrap && cdk deploy   # prints the Url to open
+python infra/build_lambda.py               # builds infra/build/api (code + yt-dlp)
+cd infra && cdk synth                      # works without an AWS account
+aws login && cdk bootstrap && cdk deploy   # prints Url and DashboardUrl
+cdk deploy -c alertEmail=you@example.com   # optional: alarm and budget e-mails
 ```
 
-If YouTube blocks requests from Lambda, the page can send the captions file instead
-(`POST /api/recipes` with `{"vtt": "..."}`).
+## Tests
 
-## Run it
+```bash
+pytest -q                                  # 61 tests: units, parser, captions, API, eval
+pip install -r infra/requirements.txt && python infra/build_lambda.py
+pytest -q infra/tests -c /dev/null         # CDK assertions (IAM, alarms, throttling, S3)
+ruff check .
+```
+
+## Command-line pipeline (full video, Whisper, Rekognition)
 
 Needs Python 3.12+, ffmpeg, and AWS credentials (`aws login`).
 
@@ -133,9 +167,7 @@ Amount coverage = share of labelled amounts for which a number was produced at a
 | --- | --- | --- | --- | --- | --- | --- |
 | Day 1 baseline (free engine, YouTube captions + rules) | 1 | 100% | 80% | 50% | 0% | 75% |
 | + chammach = tbsp, "छोटी चम्मच", skip alternatives ("या बिना", "की जगह") | 1 | 100% | 89% | 50% | 0% | 100% |
-
 | + 2nd clip (alsi gond laddoo), English units in Devanagari ("टू टेबल स्पून"), flaxseed | 2 | 100% | 88% | 46% | 0% | 83% |
-
 | + 3rd clip (thekua), "करीब / हम इसमें / कुटी हुई" between amount and name, coconut, fennel | 3 | 100% | 83% | 63% | 0% | 92% |
 
 Caveat: the parser was tuned on these same 3 clips, so these are training numbers. New clips added from now on are kept as a held-out test set and reported separately.

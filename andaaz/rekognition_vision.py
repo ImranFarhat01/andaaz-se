@@ -59,7 +59,7 @@ def events_from(labels: list[dict], texts: list[dict]) -> list[dict]:
         by_t.setdefault(round(item["Timestamp"] / 1000, 1), []).append(item["Label"])
     seen, events = set(), []
     for t in sorted(by_t):
-        names = {l["Name"].lower(): l.get("Confidence", 0) for l in by_t[t]}
+        names = {lab["Name"].lower(): lab.get("Confidence", 0) for lab in by_t[t]}
         vessel = next((VESSELS[n] for n in names if n in VESSELS), "unknown")
         for name, conf in names.items():
             ing = lookup_ingredient(name, cutoff=0.95)

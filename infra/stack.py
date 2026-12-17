@@ -1,24 +1,31 @@
 """Andaaz Se infrastructure: everything here is on the AWS Free plan list.
 
-API Gateway (HTTP API) -> Lambda (andaaz.handlers.api) -> DynamoDB (recipes)
-S3 bucket for uploaded clips (private, 7-day expiry), Rekognition access for the
-video engine, CloudWatch logs, and a $5 monthly budget alert.
+API Gateway (HTTP API, throttled) -> Lambda (andaaz.handlers.api, X-Ray) -> DynamoDB (recipes)
+S3 bucket for uploaded clips (private, encrypted, TLS-only, 7-day expiry),
+CloudWatch alarms -> SNS e-mail, a CloudWatch dashboard, and a $5 monthly budget alert.
 """
 from __future__ import annotations
 
 from pathlib import Path
 
 from aws_cdk import (
-    CfnOutput, Duration, RemovalPolicy, Stack,
-    aws_apigatewayv2 as apigw,
-    aws_apigatewayv2_integrations as integrations,
-    aws_budgets as budgets,
-    aws_dynamodb as dynamodb,
-    aws_iam as iam,
-    aws_lambda as lambda_,
-    aws_logs as logs,
-    aws_s3 as s3,
+    CfnOutput,
+    Duration,
+    RemovalPolicy,
+    Stack,
 )
+from aws_cdk import aws_apigatewayv2 as apigw
+from aws_cdk import aws_apigatewayv2_integrations as integrations
+from aws_cdk import aws_budgets as budgets
+from aws_cdk import aws_cloudwatch as cw
+from aws_cdk import aws_cloudwatch_actions as cw_actions
+from aws_cdk import aws_dynamodb as dynamodb
+from aws_cdk import aws_iam as iam
+from aws_cdk import aws_lambda as lambda_
+from aws_cdk import aws_logs as logs
+from aws_cdk import aws_s3 as s3
+from aws_cdk import aws_sns as sns
+from aws_cdk import aws_sns_subscriptions as subs
 from constructs import Construct
 
 BUILD = Path(__file__).resolve().parent / "build" / "api"
@@ -61,12 +68,11 @@ class AndaazStack(Stack):
                                     removal_policy=RemovalPolicy.DESTROY),
             tracing=lambda_.Tracing.ACTIVE,
         )
-        table.grant_read_write_data(fn)
-        bucket.grant_read_write(fn)
+        # Least privilege: the API only reads/writes recipe items. No Scan on other tables,
+        # no delete, no S3 or Rekognition (those belong to the video worker).
         fn.add_to_role_policy(iam.PolicyStatement(
-            actions=["rekognition:StartLabelDetection", "rekognition:GetLabelDetection",
-                     "rekognition:StartTextDetection", "rekognition:GetTextDetection"],
-            resources=["*"],
+            actions=["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Scan"],
+            resources=[table.table_arn],
         ))
 
         api = apigw.HttpApi(
@@ -82,7 +88,44 @@ class AndaazStack(Stack):
         stage.add_property_override("DefaultRouteSettings",
                                     {"ThrottlingBurstLimit": 10, "ThrottlingRateLimit": 5})
 
+        # ---- operations: alarms -> SNS e-mail, and a dashboard -------------------------
         email = self.node.try_get_context("alertEmail")
+        topic = sns.Topic(self, "Alerts", display_name="Andaaz Se alerts", enforce_ssl=True)
+        if email:
+            topic.add_subscription(subs.EmailSubscription(email))
+        five = Duration.minutes(5)
+        alarms = [
+            cw.Alarm(self, "LambdaErrors", metric=fn.metric_errors(period=five, statistic="Sum"),
+                     threshold=1, evaluation_periods=1,
+                     alarm_description="The API Lambda raised an error (see logs, filter level=ERROR)"),
+            cw.Alarm(self, "LambdaThrottles", metric=fn.metric_throttles(period=five, statistic="Sum"),
+                     threshold=1, evaluation_periods=1, alarm_description="Lambda is being throttled"),
+            cw.Alarm(self, "SlowRequests", metric=fn.metric_duration(period=five, statistic="p95"),
+                     threshold=20_000, evaluation_periods=2,
+                     alarm_description="p95 latency above 20 s (API Gateway cuts off at 30 s)"),
+            cw.Alarm(self, "Api5xx", metric=api.metric_server_error(period=five, statistic="Sum"),
+                     threshold=3, evaluation_periods=1, alarm_description="API returned 5xx responses"),
+        ]
+        for a in alarms:
+            a.add_alarm_action(cw_actions.SnsAction(topic))
+            a.apply_removal_policy(RemovalPolicy.DESTROY)
+
+        dash = cw.Dashboard(self, "Dashboard", dashboard_name="AndaazSe")
+        dash.add_widgets(
+            cw.GraphWidget(title="Requests and errors", left=[
+                api.metric_count(period=five, statistic="Sum"),
+                api.metric_client_error(period=five, statistic="Sum"),
+                api.metric_server_error(period=five, statistic="Sum")]),
+            cw.GraphWidget(title="Lambda latency (ms)", left=[
+                fn.metric_duration(period=five, statistic="p50"),
+                fn.metric_duration(period=five, statistic="p95")]),
+            cw.AlarmStatusWidget(title="Alarms", alarms=alarms),
+        )
+        dash.add_widgets(cw.LogQueryWidget(
+            title="Recipes created (structured logs)", log_group_names=[fn.log_group.log_group_name], width=24,
+            query_lines=["fields @timestamp, path, status, ms, recipe, ingredients",
+                         "filter event = 'request'", "sort @timestamp desc", "limit 20"]))
+
         if email:
             budgets.CfnBudget(
                 self, "Budget",
@@ -98,5 +141,6 @@ class AndaazStack(Stack):
             )
 
         CfnOutput(self, "Url", value=api.api_endpoint, description="Open this in a browser")
+        CfnOutput(self, "DashboardUrl", value=f"https://console.aws.amazon.com/cloudwatch/home?region={self.region}#dashboards:name=AndaazSe")
         CfnOutput(self, "TableName", value=table.table_name)
         CfnOutput(self, "BucketName", value=bucket.bucket_name)

@@ -3,153 +3,322 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Andaaz Se turns Hindi cooking videos into measured recipes: every katori, mutthi and chutki in grams, with the moment it was said.">
+<meta name="color-scheme" content="light dark">
 <title>Andaaz Se · measured recipes from Hindi cooking videos</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥄</text></svg>">
 <style>
   :root {
-    --bg: #faf6f0; --card: #ffffff; --ink: #2b2118; --muted: #7a6a5c; --line: #ebe2d6;
-    --accent: #b5452b; --accent-ink: #ffffff;
-    --high: #2f7d4f; --high-bg: #e5f3ea; --medium: #9a6a00; --medium-bg: #fbf0d9; --low: #9b3b3b; --low-bg: #f8e4e4;
+    --bg: #faf6f0; --card: #ffffff; --ink: #2b2118; --muted: #6b5b4e; --line: #e6dccf; --soft: #f3ece2;
+    --accent: #a63d24; --accent-ink: #ffffff; --focus: #1f5fbf;
+    --high: #1f6b40; --high-bg: #e2f2e8; --medium: #7d5600; --medium-bg: #fbefd4; --low: #8f2f2f; --low-bg: #f8e2e2;
+    --radius: 14px; --shadow: 0 1px 2px rgba(43,33,24,.05), 0 6px 24px rgba(43,33,24,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17130f; --card: #211b16; --ink: #f2e9df; --muted: #b9a999; --line: #3a3029; --soft: #2a231d;
+      --accent: #e0714f; --accent-ink: #1a120d; --focus: #8ab4ff;
+      --high: #7fd3a0; --high-bg: #1d3326; --medium: #f0c060; --medium-bg: #3a2e14; --low: #f19a9a; --low-bg: #3d2020;
+      --shadow: none;
+    }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans Devanagari", sans-serif; background: var(--bg); color: var(--ink); }
-  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
-  header h1 { margin: 0; font-size: 32px; letter-spacing: -0.5px; }
-  header p { margin: 4px 0 24px; color: var(--muted); }
-  form { display: flex; gap: 10px; }
-  input { flex: 1; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: var(--card); }
-  button { padding: 12px 18px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 600; cursor: pointer; }
-  button:disabled { opacity: .6; cursor: progress; }
-  .status { min-height: 24px; margin: 10px 2px; color: var(--muted); }
+  body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", "Noto Sans Devanagari", sans-serif; background: var(--bg); color: var(--ink); }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .skip { position: absolute; left: -999px; top: 8px; background: var(--card); padding: 8px 12px; z-index: 10; }
+  .skip:focus { left: 8px; }
+  main { max-width: 1040px; margin: 0 auto; padding: 36px 20px 64px; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  header h1 { margin: 0; font-size: clamp(28px, 4vw, 38px); letter-spacing: -0.5px; }
+  header h1 span { color: var(--accent); }
+  header p { margin: 4px 0 0; color: var(--muted); max-width: 640px; }
+  .steps { display: flex; gap: 6px; flex-wrap: wrap; list-style: none; padding: 0; margin: 0; font-size: 13px; color: var(--muted); }
+  .steps li { background: var(--soft); border-radius: 999px; padding: 4px 10px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+  form { display: flex; gap: 10px; flex-wrap: wrap; }
+  input[type=url] { flex: 1 1 320px; min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: var(--bg); color: var(--ink); }
+  button, .btn { padding: 12px 18px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 650; cursor: pointer; }
+  button:disabled { opacity: .65; cursor: progress; }
+  .ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); font-weight: 550; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; font-size: 14px; color: var(--muted); }
+  .chip { padding: 5px 11px; font-size: 14px; border-radius: 999px; }
+  .upload { font-size: 14px; color: var(--muted); }
+  .upload label { color: var(--accent); text-decoration: underline; cursor: pointer; }
+  .status { min-height: 0; margin: 10px 2px 0; color: var(--muted); display: flex; gap: 8px; align-items: center; }
   .status.error { color: var(--low); }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-top: 8px; }
-  .top { display: grid; grid-template-columns: 1.1fr 1fr; gap: 20px; align-items: start; }
-  @media (max-width: 760px) { .top { grid-template-columns: 1fr; } }
+  .spinner { width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+  .card { margin-top: 18px; }
+  .top { display: grid; grid-template-columns: 1.15fr 1fr; gap: 22px; align-items: start; }
+  @media (max-width: 780px) { .top { grid-template-columns: 1fr; } }
   .player { position: relative; padding-top: 56.25%; border-radius: 12px; overflow: hidden; background: #000; }
   .player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-  h2 { margin: 0 0 4px; font-size: 20px; }
-  .sub { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
-  .summary { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-  .pill { font-size: 13px; padding: 3px 10px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); }
-  table { width: 100%; border-collapse: collapse; margin-top: 18px; }
-  th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding: 8px; border-bottom: 1px solid var(--line); }
-  td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  td.amt { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+  .noplayer { padding: 28px; border-radius: 12px; background: var(--soft); color: var(--muted); }
+  h2 { margin: 0 0 2px; font-size: 22px; line-height: 1.25; }
+  .sub { color: var(--muted); font-size: 14px; margin-bottom: 14px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .stat { background: var(--soft); border-radius: 10px; padding: 10px 12px; }
+  .stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 12px; color: var(--muted); }
+  .scale { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .scale button { background: transparent; color: var(--ink); border-radius: 0; padding: 6px 12px; font-weight: 600; font-size: 14px; }
+  .scale button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .tools .ghost { padding: 6px 12px; font-size: 14px; }
+  .table-wrap { overflow-x: auto; margin-top: 18px; }
+  table { width: 100%; border-collapse: collapse; }
+  caption { text-align: left; font-size: 13px; color: var(--muted); padding-bottom: 6px; }
+  th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 650; padding: 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 11px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td, tr:last-child th { border-bottom: 0; }
+  th.name { font-size: 16px; text-transform: none; letter-spacing: 0; color: inherit; font-weight: 650; padding: 11px 8px; vertical-align: top; }
+  @media (max-width: 600px) {
+    thead { display: none; }
+    tbody tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    tbody tr:last-child { border-bottom: 0; }
+    tbody th, tbody td { border: 0 !important; padding: 2px 0; }
+    tbody td.amt { text-align: right; }
+    tbody td:nth-child(3) { grid-column: 1 / -1; }
+  }
+  td.amt { font-variant-numeric: tabular-nums; font-weight: 750; white-space: nowrap; font-size: 17px; }
   .hi { color: var(--muted); font-size: 14px; }
-  .phrase { font-size: 14px; }
-  .badge { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+  td.amt.none { color: var(--muted); font-weight: 500; font-size: 15px; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
   .badge.high { color: var(--high); background: var(--high-bg); }
   .badge.medium { color: var(--medium); background: var(--medium-bg); }
   .badge.low { color: var(--low); background: var(--low-bg); }
-  .ts { background: none; color: var(--accent); border: 1px solid var(--line); padding: 2px 8px; font-size: 13px; font-weight: 600; border-radius: 8px; }
-  .why { font-size: 12px; color: var(--muted); }
-  .history { margin-top: 28px; }
-  .history h3 { font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-  .history a { display: inline-block; margin: 0 8px 8px 0; padding: 6px 12px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 14px; }
-  footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
+  .ts { background: transparent; color: var(--accent); border: 1px solid var(--line); padding: 3px 9px; font-size: 13px; font-weight: 650; border-radius: 8px; white-space: nowrap; }
+  .why { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .history { margin-top: 30px; }
+  .history h2 { font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .history ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .history a { display: inline-block; padding: 7px 12px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 14px; }
+  .history a small { color: var(--muted); }
+  footer { margin-top: 34px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 14px; }
+  footer dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 8px 0 0; }
+  footer dt { font-weight: 650; }
+  footer dd { margin: 0; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  @media print { form, .history, .row, .tools, .ts, footer, .player, .skip { display: none !important; } .panel { box-shadow: none; border: 0; } }
 </style>
 </head>
 <body>
+<a class="skip" href="#result">Skip to recipe</a>
 <main>
   <header>
-    <h1>Andaaz Se</h1>
-    <p>Paste a Hindi cooking video. Get every “ek katori” and “chutki bhar” in grams, with the moment it was said.</p>
+    <div>
+      <h1>Andaaz <span>Se</span></h1>
+      <p>Paste a Hindi cooking video. Get every “ek katori” and “chutki bhar” in grams, with the exact moment it was said.</p>
+    </div>
+    <ol class="steps" aria-label="How it works">
+      <li>1 · Hindi captions</li><li>2 · Find amounts</li><li>3 · Convert to grams</li><li>4 · Link to the moment</li>
+    </ol>
   </header>
 
-  <form id="f">
-    <input id="url" type="url" required placeholder="https://youtu.be/…  (a Hindi recipe video with captions)">
-    <button id="go">Measure it</button>
-  </form>
-  <div id="status" class="status"></div>
-
-  <section id="result"></section>
-
-  <section class="history">
-    <h3>Recent recipes</h3>
-    <div id="history"></div>
+  <section class="panel" aria-labelledby="ask">
+    <h2 id="ask" class="sr-only">Measure a recipe</h2>
+    <form id="f">
+      <label for="url" class="sr-only">YouTube link of a Hindi recipe video</label>
+      <input id="url" type="url" required autocomplete="off" inputmode="url"
+             placeholder="https://youtu.be/…  (a Hindi recipe video with captions)">
+      <button id="go" type="submit">Measure it</button>
+    </form>
+    <div class="row">
+      <span>Try:</span>
+      <button type="button" class="ghost chip" data-try="https://youtu.be/Itmgm80jDJA">Gajar halwa</button>
+      <button type="button" class="ghost chip" data-try="https://youtu.be/_rB-5afoj38">Thekua</button>
+      <button type="button" class="ghost chip" data-try="https://youtu.be/oaG80upQX5U">Alsi gond laddoo</button>
+      <span class="upload">or <label for="vtt">upload a .vtt caption file</label></span>
+      <input id="vtt" type="file" accept=".vtt,.srt,text/vtt" class="sr-only">
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
   </section>
 
-  <footer>Grams come from plain, tested code and a units table, never from a model. Confidence: high = said and seen, medium = one source, low = vague (“swaad anusaar”) or not said.</footer>
+  <section id="result" tabindex="-1" aria-live="polite"></section>
+
+  <section class="history" aria-labelledby="hist">
+    <h2 id="hist">Recent recipes</h2>
+    <ul id="history"></ul>
+  </section>
+
+  <footer>
+    Grams come from plain, tested code and a published units table, never from a language model.
+    <dl>
+      <dt><span class="badge high">high</span></dt><dd>the amount was said with a clear unit, and the ingredient was also seen on screen</dd>
+      <dt><span class="badge medium">medium</span></dt><dd>one source only (said, or seen)</dd>
+      <dt><span class="badge low">low</span></dt><dd>vague (“swaad anusaar”, “thoda sa”) or no amount said</dd>
+    </dl>
+  </footer>
 </main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
+"use strict";
 const $ = (id) => document.getElementById(id);
-const fmtT = (t) => (t == null ? "–" : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`);
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmtT = (t) => (t == null ? "" : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const YT_ID = /^[A-Za-z0-9_-]{11}$/;
+let current = null, factor = 1;
 
-function seek(id, t) {
-  $("player").src = `https://www.youtube.com/embed/${id}?start=${Math.max(0, Math.floor(t) - 2)}&autoplay=1`;
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+function setStatus(msg, kind = "") {
+  $("status").className = `status ${kind}`;
+  $("status").innerHTML = kind === "busy" ? `<span class="spinner" aria-hidden="true"></span>${esc(msg)}` : esc(msg);
+}
+
+function amountText(i) {
+  if (i.amount == null) return i.phrase ? "to taste" : "not said";
+  const v = i.amount * factor;
+  const big = { g: "kg", ml: "L" }[i.amount_unit];
+  if (big && v >= 1000) return `${Math.round(v / 100) / 10} ${big}`;
+  const n = v >= 100 ? Math.round(v / 5) * 5 : v >= 10 ? Math.round(v) : Math.round(v * 10) / 10;
+  return `${n} ${i.amount_unit}`;
+}
+
+function seek(t) {
+  const id = current?.video?.id;
+  if (!YT_ID.test(id || "")) return;
+  $("player").src = `https://www.youtube-nocookie.com/embed/${id}?start=${Math.max(0, Math.floor(t) - 2)}&autoplay=1`;
+  $("player").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 function render(r) {
+  current = r;
   const v = r.video || {};
   const counts = { high: 0, medium: 0, low: 0 };
-  r.ingredients.forEach((i) => counts[i.confidence]++);
-  const withAmt = r.ingredients.filter((i) => i.amount != null).length;
+  r.ingredients.forEach((i) => (counts[i.confidence] = (counts[i.confidence] || 0) + 1));
+  const measured = r.ingredients.filter((i) => i.amount != null).length;
   const rows = r.ingredients.map((i) => `
     <tr>
-      <td><div>${esc(i.name)}</div><div class="hi">${esc(i.name_hi)}</div></td>
-      <td class="amt">${i.amount == null ? "to taste" : `${i.amount} ${i.amount_unit}`}</td>
-      <td class="phrase">${i.phrase ? `“${esc(i.phrase)}”` : "<span class='hi'>not said</span>"}</td>
-      <td><span class="badge ${i.confidence}">${i.confidence}</span><div class="why">${esc(i.why)}</div></td>
-      <td>${i.t == null ? "" : `<button class="ts" onclick="seek('${v.id}', ${i.t})">▶ ${fmtT(i.t)}</button>`}</td>
+      <th scope="row" class="name">
+        ${esc(i.name)}<div class="hi" lang="hi">${esc(i.name_hi)}</div></th>
+      <td class="amt${i.amount == null ? " none" : ""}">${esc(amountText(i))}</td>
+      <td>${i.phrase ? `<span lang="hi">“${esc(i.phrase)}”</span>` : "<span class='hi'>only named or shown</span>"}</td>
+      <td><span class="badge ${esc(i.confidence)}">${esc(i.confidence)}</span><div class="why">${esc(i.why)}</div></td>
+      <td>${i.t == null || !YT_ID.test(v.id || "") ? "" :
+        `<button type="button" class="ts" data-t="${Number(i.t)}" aria-label="Play ${esc(i.name)} at ${fmtT(i.t)}">▶ ${fmtT(i.t)}</button>`}</td>
     </tr>`).join("");
+  const player = YT_ID.test(v.id || "")
+    ? `<div class="player"><iframe id="player" src="https://www.youtube-nocookie.com/embed/${v.id}" allow="autoplay; encrypted-media" allowfullscreen title="Recipe video"></iframe></div>`
+    : `<div class="noplayer">Made from an uploaded caption file, so there is no video to play.</div>`;
   $("result").innerHTML = `
-    <div class="card">
+    <article class="panel card" aria-labelledby="rtitle">
       <div class="top">
-        <div class="player"><iframe id="player" src="https://www.youtube.com/embed/${v.id}" allow="autoplay; encrypted-media" allowfullscreen title="video"></iframe></div>
+        ${player}
         <div>
-          <h2>${esc(r.title || "Recipe")}</h2>
-          <div class="sub">${esc(v.channel || "")}</div>
-          <div class="summary">
-            <span class="pill">${r.ingredients.length} ingredients</span>
-            <span class="pill">${withAmt} measured</span>
-            <span class="pill">${counts.high} high · ${counts.medium} medium · ${counts.low} low</span>
+          <h2 id="rtitle">${esc(r.title || "Recipe")}</h2>
+          <div class="sub">${[esc(v.channel || ""), r.meta?.seconds != null ? `measured in ${r.meta.seconds} s` : ""].filter(Boolean).join(" · ")}</div>
+          <div class="stats">
+            <div class="stat"><b>${r.ingredients.length}</b><span>ingredients</span></div>
+            <div class="stat"><b>${measured}</b><span>with amounts</span></div>
+            <div class="stat"><b>${counts.high}/${counts.medium}/${counts.low}</b><span>high / med / low</span></div>
+          </div>
+          <div class="tools">
+            <div class="scale" role="group" aria-label="Scale the recipe">
+              ${[0.5, 1, 2, 4].map((f) => `<button type="button" data-f="${f}" aria-pressed="${f === factor}">×${f === 0.5 ? "½" : f}</button>`).join("")}
+            </div>
+            <button type="button" class="ghost" id="copy">Copy list</button>
+            <button type="button" class="ghost" id="json">Download JSON</button>
+            <button type="button" class="ghost" onclick="window.print()">Print</button>
           </div>
         </div>
       </div>
-      <table>
-        <thead><tr><th>Ingredient</th><th>Amount</th><th>What was said</th><th>Confidence</th><th>Proof</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table>
-    </div>`;
+      <div class="table-wrap">
+        <table>
+          <caption>Amounts for ${factor === 1 ? "the recipe as cooked in the video" : `×${factor} of the video's recipe`}. Press ▶ to hear it said.</caption>
+          <thead><tr><th scope="col">Ingredient</th><th scope="col">Amount</th><th scope="col">What was said</th><th scope="col">Confidence</th><th scope="col">Proof</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </article>`;
+}
+
+$("result").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b || !current) return;
+  if (b.dataset.t) return seek(Number(b.dataset.t));
+  if (b.dataset.f) { factor = Number(b.dataset.f); const src = $("player")?.src; render(current); if (src && $("player")) $("player").src = src; return; }
+  if (b.id === "copy") {
+    const text = `${current.title || "Recipe"}\n` + current.ingredients.map((i) => `- ${i.name}: ${amountText(i)}`).join("\n");
+    navigator.clipboard.writeText(text).then(() => toast("Copied the ingredient list"), () => toast("Couldn't copy"));
+  }
+  if (b.id === "json") {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(current, null, 2)], { type: "application/json" }));
+    a.download = `${current.id || "recipe"}.json`; a.click(); URL.revokeObjectURL(a.href);
+  }
+});
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  let body = null;
+  try { body = await res.json(); } catch { /* not JSON */ }
+  if (!res.ok) throw new Error(body?.error || `Server error (${res.status})`);
+  return body;
 }
 
 async function loadHistory() {
-  const list = await (await fetch("/api/recipes")).json();
-  $("history").innerHTML = list.length
-    ? list.map((r) => `<a href="#${r.id}" data-id="${r.id}">${esc(r.title || r.id)}</a>`).join("")
-    : "<span class='hi'>None yet.</span>";
-  $("history").querySelectorAll("a").forEach((a) => (a.onclick = () => show(a.dataset.id)));
+  try {
+    const list = await api("/api/recipes");
+    $("history").innerHTML = list.length
+      ? list.map((r) => `<li><a href="#${encodeURIComponent(r.id)}">${esc(r.title || r.id)} <small>· ${Number(r.ingredients) || 0} items</small></a></li>`).join("")
+      : "<li class='hi'>None yet. Paste a link above.</li>";
+  } catch { $("history").innerHTML = "<li class='hi'>Couldn't load recent recipes.</li>"; }
 }
 
 async function show(id) {
-  const res = await fetch(`/api/recipes/${id}`);
-  if (res.ok) render(await res.json());
+  try { factor = 1; render(await api(`/api/recipes/${encodeURIComponent(id)}`)); }
+  catch (err) { setStatus(err.message, "error"); }
 }
 
-$("f").onsubmit = async (e) => {
-  e.preventDefault();
+async function create(payload, busyMsg) {
   $("go").disabled = true;
-  $("status").className = "status";
-  $("status").textContent = "Reading the video's Hindi captions and measuring…";
+  setStatus(busyMsg, "busy");
   try {
-    const res = await fetch("/api/recipes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: $("url").value }) });
-    const body = await res.json();
-    if (!res.ok) throw new Error(body.error || res.statusText);
-    render(body);
-    location.hash = body.id;
-    $("status").textContent = "";
+    const r = await api("/api/recipes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    factor = 1;
+    render(r);
+    history.replaceState(null, "", `#${encodeURIComponent(r.id)}`);
+    setStatus(`Found ${r.ingredients.length} ingredients.`);
+    $("result").focus({ preventScroll: true });
+    $("result").scrollIntoView({ behavior: "smooth", block: "start" });
     loadHistory();
   } catch (err) {
-    $("status").className = "status error";
-    $("status").textContent = err.message;
+    setStatus(err.message, "error");
   } finally {
     $("go").disabled = false;
   }
-};
+}
 
+$("f").addEventListener("submit", (e) => {
+  e.preventDefault();
+  create({ url: $("url").value.trim() }, "Reading the video's Hindi captions and measuring…");
+});
+
+document.querySelectorAll("[data-try]").forEach((b) => b.addEventListener("click", () => {
+  $("url").value = b.dataset.try;
+  $("f").requestSubmit();
+}));
+
+$("vtt").addEventListener("change", async () => {
+  const f = $("vtt").files[0];
+  if (!f) return;
+  if (f.size > 1_000_000) return setStatus("That file is over 1 MB. Caption files are usually under 200 KB.", "error");
+  const url = $("url").value.trim();
+  await create({ vtt: await f.text(), url, title: f.name.replace(/\.(hi\.)?(vtt|srt)$/i, "") }, `Measuring ${f.name}…`);
+  $("vtt").value = "";
+});
+
+window.addEventListener("hashchange", () => { const id = decodeURIComponent(location.hash.slice(1)); if (id && id !== current?.id) show(id); });
 loadHistory();
-if (location.hash.length > 1) show(location.hash.slice(1));
+if (location.hash.length > 1) show(decodeURIComponent(location.hash.slice(1)));
 </script>
 </body>
 </html>

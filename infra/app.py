@@ -7,7 +7,6 @@
     cdk deploy -c alertEmail=you@example.com   # optional budget alert e-mail
 """
 import aws_cdk as cdk
-
 from stack import AndaazStack
 
 app = cdk.App()
