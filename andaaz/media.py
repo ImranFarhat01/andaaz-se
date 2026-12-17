@@ -38,3 +38,14 @@ def extract_audio(src: Path, dst: Path, max_minutes: int = 15) -> Path:
     subprocess.run([_ffmpeg(), "-y", "-loglevel", "error", "-i", str(src), "-t", str(max_minutes * 60),
                     "-vn", "-ac", "1", "-ar", "16000", "-c:a", "flac", str(dst)], check=True)
     return dst
+
+
+def split_audio(src: Path, out_dir: Path, seconds: int = 20) -> list[tuple[float, Path]]:
+    """Cut audio into fixed chunks so a model without timestamps still gives coarse times."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for old in out_dir.glob("chunk_*.flac"):
+        old.unlink()
+    subprocess.run([_ffmpeg(), "-y", "-loglevel", "error", "-i", str(src), "-f", "segment",
+                    "-segment_time", str(seconds), "-c:a", "flac", str(out_dir / "chunk_%04d.flac")], check=True)
+    chunks = sorted(out_dir.glob("chunk_*.flac"))
+    return [(i * float(seconds), c) for i, c in enumerate(chunks)]

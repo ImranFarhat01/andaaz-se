@@ -8,9 +8,18 @@ from pathlib import Path
 import boto3
 from botocore.config import Config
 
-REGION = os.environ.get("AWS_REGION", os.environ.get("AWS_DEFAULT_REGION", "us-east-1"))
-# Nova 2 Lite has no in-Region endpoint in us-east-1, so use the US geo inference profile.
-MODEL_ID = os.environ.get("ANDAAZ_MODEL_ID", "us.amazon.nova-2-lite-v1:0")
+# New-style AWS "Free plan" projects are pinned to one Region (India -> Sydney, ap-southeast-2)
+# and block every cross-Region feature, including Bedrock inference profiles (us./apac./global.).
+# So the defaults below are models with In-Region endpoints in ap-southeast-2.
+REGION = os.environ.get("ANDAAZ_REGION") or os.environ.get("AWS_REGION") or "ap-southeast-2"
+
+# Video understanding + fusion. Nova Lite reads video and runs In-Region in Sydney.
+# On a paid / advanced account you can switch to Nova 2 Lite, e.g. ANDAAZ_MODEL_ID=global.amazon.nova-2-lite-v1:0
+MODEL_ID = os.environ.get("ANDAAZ_MODEL_ID", "amazon.nova-lite-v1:0")
+# Hindi speech when Amazon Transcribe is not available (Transcribe needs the Paid plan).
+SPEECH_MODEL_ID = os.environ.get("ANDAAZ_SPEECH_MODEL_ID", "mistral.voxtral-small-24b-2507")
+# auto = try Amazon Transcribe, fall back to the Bedrock speech model if the plan blocks it
+SPEECH_BACKEND = os.environ.get("ANDAAZ_SPEECH", "auto")   # auto | transcribe | bedrock
 
 _cfg = Config(region_name=REGION, retries={"max_attempts": 8, "mode": "adaptive"},
               read_timeout=300, connect_timeout=10)

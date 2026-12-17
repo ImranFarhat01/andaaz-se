@@ -16,10 +16,8 @@ from pathlib import Path
 from . import aws, llm, media, speech, vision
 from .fusion import finalize, fuse_raw
 
-# On-demand prices used only for a rough per-video cost line (USD). Check the pricing pages.
+# Rough per-video cost line (USD). Check the pricing pages.
 PRICE_TRANSCRIBE_PER_MIN = 0.024
-PRICE_NOVA2_LITE_IN_PER_1K = 0.00033
-PRICE_NOVA2_LITE_OUT_PER_1K = 0.00275
 
 
 def _save(path: Path, obj) -> None:
@@ -46,16 +44,15 @@ def run(video: Path, mode: str = "fused", reuse: bool = False, vocab: bool = Tru
     if need_speech:
         print("> extracting audio (ffmpeg)")
         audio = media.extract_audio(video, out / "audio.flac")
-        uri = aws.upload(audio, f"uploads/{clip}/audio.flac")
-        print(f"> Transcribe hi-IN on {uri} (takes ~1/3 of clip length)")
-        transcript = speech.transcribe(uri, use_vocab=vocab)
+        print(f"> Hindi speech to text (backend: {aws.SPEECH_BACKEND})")
+        transcript = speech.transcribe_auto(audio, lambda: aws.upload(audio, f"uploads/{clip}/audio.flac"), use_vocab=vocab)
         _save(out / "transcript.json", transcript)
         print(f"  {len(transcript['segments'])} segments, {len(transcript['words'])} words")
     if need_video:
         print("> normalizing video to 480p (ffmpeg)")
         small = media.normalize_video(video, out / "video_480p.mp4")
         uri = aws.upload(small, f"uploads/{clip}/video_480p.mp4") if small.stat().st_size > vision.INLINE_LIMIT else None
-        print(f"> Nova 2 Lite reading frames ({aws.MODEL_ID})")
+        print(f"> Nova reading video frames ({aws.MODEL_ID})")
         events = vision.video_events(small, uri)
         _save(out / "video_events.json", events)
         print(f"  {len(events)} visual events")
@@ -65,16 +62,16 @@ def run(video: Path, mode: str = "fused", reuse: bool = False, vocab: bool = Tru
     raw_path = out / f"fusion_raw_{mode}.json"
     raw = _load(raw_path) if reuse else None
     if raw is None:
-        print("> fusing speech + video (Nova 2 Lite)")
+        print(f"> fusing speech + video ({aws.MODEL_ID})")
         raw = fuse_raw(use_t, use_e)
         _save(raw_path, raw)
     recipe = finalize(raw, use_e)
 
-    cost = (minutes * PRICE_TRANSCRIBE_PER_MIN if need_speech else 0) \
-        + llm.USAGE["inputTokens"] / 1000 * PRICE_NOVA2_LITE_IN_PER_1K \
-        + llm.USAGE["outputTokens"] / 1000 * PRICE_NOVA2_LITE_OUT_PER_1K
+    used_transcribe = need_speech and transcript.get("backend") == "transcribe"
+    cost = (minutes * PRICE_TRANSCRIBE_PER_MIN if used_transcribe else 0) + llm.COST["usd"]
     recipe["meta"] = {"clip": clip, "mode": mode, "seconds": round(time.time() - t0, 1),
-                      "video_minutes": round(minutes, 2), "model": aws.MODEL_ID,
+                      "video_minutes": round(minutes, 2), "model": aws.MODEL_ID, "region": aws.REGION,
+                      "speech_backend": (transcript or {}).get("backend"),
                       "tokens": dict(llm.USAGE), "est_cost_usd": round(cost, 4)}
     name = "recipe.json" if mode == "fused" else f"recipe_{mode}.json"
     _save(out / name, recipe)

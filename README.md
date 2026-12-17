@@ -12,9 +12,10 @@ Built for the WeMakeDevs x AWS Winter Hacks hackathon (Dec 17 to 20, 2026).
 
 ```
 video.mp4
-  ├─ ffmpeg → 16 kHz FLAC → S3 → Amazon Transcribe (hi-IN, kitchen vocabulary) → Hindi words with timestamps
-  ├─ ffmpeg → 480p → Amazon Bedrock Nova 2 Lite (video frames) → "what was added, in what vessel, when"
-  └─ Nova 2 Lite fusion call → ingredient list with the spoken phrase ("दो कटोरी")
+  ├─ ffmpeg → 16 kHz FLAC → Hindi speech to text with timestamps
+  │     Amazon Transcribe hi-IN (Paid plan)  or  Voxtral Small on Amazon Bedrock, 20 s chunks (Free plan)
+  ├─ ffmpeg → 480p → Amazon Bedrock Nova Lite (video frames) → "what was added, in what vessel, when"
+  └─ Nova fusion call → ingredient list with the spoken phrase ("दो कटोरी")
         → convert_measure (plain Python + units table) → grams / ml
         → confidence rules (plain Python) → recipe.json (local + S3)
 ```
@@ -27,13 +28,29 @@ The model never does arithmetic. It only reports what was said and seen. Grams c
 
 | Service | What for |
 | --- | --- |
-| Amazon Transcribe (hi-IN, custom vocabulary) | Hindi speech to text with word timestamps |
-| Amazon Bedrock, Nova 2 Lite | Reads video frames; merges speech and video into an ingredient list |
+| Amazon Transcribe (hi-IN, custom vocabulary) | Hindi speech to text with word timestamps (Paid plan accounts) |
+| Amazon Bedrock, Voxtral Small | Hindi speech to text on Free plan accounts, where Transcribe is not included |
+| Amazon Bedrock, Nova Lite | Reads video frames; merges speech and video into an ingredient list |
 | Amazon S3 | Uploads (auto-deleted after 7 days), transcripts, recipes |
 
 ## Run it
 
-Needs Python 3.12+, ffmpeg, and AWS credentials for us-east-1 (`aws login`).
+Needs Python 3.12+, ffmpeg, and AWS credentials (`aws login`).
+
+Default Region is **ap-southeast-2 (Sydney)**, because new AWS Free plan projects from India are pinned there and cannot use cross-Region inference. All default models run In-Region there. Override with environment variables:
+
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `ANDAAZ_REGION` | `ap-southeast-2` | |
+| `ANDAAZ_MODEL_ID` | `amazon.nova-lite-v1:0` | Video + fusion. On a paid account: `global.amazon.nova-2-lite-v1:0` |
+| `ANDAAZ_SPEECH` | `auto` | `auto` tries Transcribe, falls back to Bedrock; or `transcribe` / `bedrock` |
+| `ANDAAZ_SPEECH_MODEL_ID` | `mistral.voxtral-small-24b-2507` | Bedrock speech model |
+
+Check your account first:
+
+```bash
+python -m andaaz.check
+```
 
 ```bash
 python -m venv .venv
