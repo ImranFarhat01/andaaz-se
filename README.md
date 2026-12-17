@@ -120,6 +120,9 @@ Caveat: the parser was tuned on these same 3 clips, so these are training number
 | Version | Clips | Recall | Precision | Amount coverage | Median error | Within ±25% |
 | --- | --- | --- | --- | --- | --- | --- |
 | Day 1 (after tuning on 3 clips) | 1 | 46% | 75% | 15% | 53% | 50% |
+| + ~45 more pantry items (oats, makhana, walnuts, spices, millets, vegetables…) | 1 | 85% | 85% | 15% | 53% | 50% |
+
+The dictionary was extended after seeing this clip's misses, so its second row is no longer fully held-out; fresh clips will be used for the next held-out number.
 
 What went wrong on the held-out clip (alsi ke laddu, 13 ingredients): 6 ingredients (oats, walnuts, makhana, black pepper, cinnamon, dry ginger) are not in the ingredient dictionary yet, and the cook mostly names ingredients without saying amounts (they are only in the description). The next fix is a much larger Indian pantry dictionary; held-out numbers will be re-measured on new clips after that.
 

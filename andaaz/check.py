@@ -5,9 +5,6 @@
 from __future__ import annotations
 
 import shutil
-import subprocess
-import tempfile
-from pathlib import Path
 
 from botocore.exceptions import ClientError, NoCredentialsError
 
@@ -38,12 +35,20 @@ def _hello(model_id: str):
     return call
 
 
+def _test_png(w: int = 320, h: int = 240) -> bytes:
+    """A small striped PNG built in pure Python (no ffmpeg/PIL needed, works in CloudShell)."""
+    import struct
+    import zlib
+    rows = b"".join(b"\x00" + b"".join(bytes((x * 255 // w, y * 255 // h, 128)) for x in range(w))
+                    for y in range(h))
+    def chunk(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+
 def _rekognition():
-    with tempfile.TemporaryDirectory() as d:
-        img = Path(d) / "test.jpg"
-        subprocess.run([shutil.which("ffmpeg") or "ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i",
-                        "testsrc=size=640x480", "-frames:v", "1", str(img)], check=True)
-        r = aws.client("rekognition").detect_labels(Image={"Bytes": img.read_bytes()}, MaxLabels=3)
+    r = aws.client("rekognition").detect_labels(Image={"Bytes": _test_png()}, MaxLabels=3)
     return "labels: " + ", ".join(l["Name"] for l in r["Labels"]) if r["Labels"] else "works (no labels on test image)"
 
 
@@ -55,7 +60,7 @@ def _whisper():
 def main() -> None:
     print(f"Region {aws.REGION}\n")
     print("Free engine (default, no Bedrock):")
-    _try("ffmpeg", lambda: shutil.which("ffmpeg") or (_ for _ in ()).throw(RuntimeError("not on PATH")))
+    _try("ffmpeg (only needed for local video runs)", lambda: shutil.which("ffmpeg") or (_ for _ in ()).throw(RuntimeError("not on PATH")))
     w = _try("Whisper (local speech)", _whisper)
     ok = _try("credentials (STS)", lambda: f"account {aws.account_id()}")
     if not ok:
@@ -63,7 +68,7 @@ def main() -> None:
         return
     s3 = _try("S3 working bucket", aws.ensure_bucket)
     rk = _try("Amazon Rekognition", _rekognition)
-    print("  => free engine", "READY" if (w and s3 and rk) else "NOT ready (see FAIL lines)")
+    print("  => AWS side of free engine", "READY" if (s3 and rk) else "NOT ready (see FAIL lines)")
 
     print(f"\nBedrock engine (video/fusion {aws.MODEL_ID}, speech {aws.SPEECH_MODEL_ID}):")
     _try(f"Bedrock {aws.MODEL_ID}", _hello(aws.MODEL_ID))
