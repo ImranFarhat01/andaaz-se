@@ -81,7 +81,7 @@ Errors are always `{"error": "...", "code": "...", "request_id": "..."}` with a 
 | Observability | One JSON log line per request (request id, status, latency, ingredient count); X-Ray tracing; CloudWatch alarms (errors, throttles, p95 latency, 5xx) → SNS e-mail; CloudWatch dashboard with a Logs Insights panel |
 | Cost control | Serverless, pay-per-request DynamoDB, 7-day S3 expiry, 1-week log retention, optional $5 budget alert (`-c alertEmail=…`); everything is on the AWS Free plan list |
 | Quality | GitHub Actions CI on every push: ruff lint, 61 unit tests on Python 3.12 and 3.14, CDK assertion tests, a smoke test of the built Lambda package, `cdk synth` |
-| Accessibility | Keyboard and screen-reader friendly (labels, live regions, focus styles, skip link), dark mode, reduced motion, mobile layout, print view |
+| Accessibility | Keyboard and screen-reader friendly (labels, live regions, focus styles, skip link), light theme by default with a remembered dark-mode switch, reduced motion, mobile layout, print view |
 
 ## Deploy to AWS
 

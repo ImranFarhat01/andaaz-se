@@ -4,23 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Andaaz Se turns Hindi cooking videos into measured recipes: every katori, mutthi and chutki in grams, with the moment it was said.">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
+<script>document.documentElement.dataset.theme = localStorage.getItem("andaaz-theme") === "dark" ? "dark" : "light";</script>
 <title>Andaaz Se · measured recipes from Hindi cooking videos</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥄</text></svg>">
 <style>
   :root {
-    --bg: #faf6f0; --card: #ffffff; --ink: #2b2118; --muted: #6b5b4e; --line: #e6dccf; --soft: #f3ece2;
-    --accent: #a63d24; --accent-ink: #ffffff; --focus: #1f5fbf;
-    --high: #1f6b40; --high-bg: #e2f2e8; --medium: #7d5600; --medium-bg: #fbefd4; --low: #8f2f2f; --low-bg: #f8e2e2;
+    --bg: #faf6f0; --card: #ffffff; --ink: #2b2118; --muted: #7a6a5c; --line: #ebe2d6; --soft: #f5efe7;
+    --accent: #b5452b; --accent-ink: #ffffff; --focus: #1f5fbf;
+    --high: #2f7d4f; --high-bg: #e5f3ea; --medium: #9a6a00; --medium-bg: #fbf0d9; --low: #9b3b3b; --low-bg: #f8e4e4;
     --radius: 14px; --shadow: 0 1px 2px rgba(43,33,24,.05), 0 6px 24px rgba(43,33,24,.06);
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
+  :root[data-theme=dark] {
       --bg: #17130f; --card: #211b16; --ink: #f2e9df; --muted: #b9a999; --line: #3a3029; --soft: #2a231d;
       --accent: #e0714f; --accent-ink: #1a120d; --focus: #8ab4ff;
       --high: #7fd3a0; --high-bg: #1d3326; --medium: #f0c060; --medium-bg: #3a2e14; --low: #f19a9a; --low-bg: #3d2020;
       --shadow: none;
-    }
   }
   * { box-sizing: border-box; }
   body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", "Noto Sans Devanagari", sans-serif; background: var(--bg); color: var(--ink); }
@@ -29,10 +28,12 @@
   .skip { position: absolute; left: -999px; top: 8px; background: var(--card); padding: 8px 12px; z-index: 10; }
   .skip:focus { left: 8px; }
   main { max-width: 1040px; margin: 0 auto; padding: 36px 20px 64px; }
-  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  header { display: grid; grid-template-columns: 1fr auto; gap: 12px 16px; align-items: start; margin-bottom: 20px; }
+  header .steps { grid-column: 1 / -1; }
   header h1 { margin: 0; font-size: clamp(28px, 4vw, 38px); letter-spacing: -0.5px; }
   header h1 span { color: var(--accent); }
   header p { margin: 4px 0 0; color: var(--muted); max-width: 640px; }
+  .theme { background: var(--card); color: var(--ink); border: 1px solid var(--line); padding: 7px 12px; font-size: 14px; font-weight: 600; }
   .steps { display: flex; gap: 6px; flex-wrap: wrap; list-style: none; padding: 0; margin: 0; font-size: 13px; color: var(--muted); }
   .steps li { background: var(--soft); border-radius: 999px; padding: 4px 10px; }
   .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
@@ -113,6 +114,7 @@
       <h1>Andaaz <span>Se</span></h1>
       <p>Paste a Hindi cooking video. Get every “ek katori” and “chutki bhar” in grams, with the exact moment it was said.</p>
     </div>
+    <button type="button" id="theme" class="theme" aria-pressed="false">🌙 Dark mode</button>
     <ol class="steps" aria-label="How it works">
       <li>1 · Hindi captions</li><li>2 · Find amounts</li><li>3 · Convert to grams</li><li>4 · Link to the moment</li>
     </ol>
@@ -314,6 +316,20 @@ $("vtt").addEventListener("change", async () => {
   const url = $("url").value.trim();
   await create({ vtt: await f.text(), url, title: f.name.replace(/\.(hi\.)?(vtt|srt)$/i, "") }, `Measuring ${f.name}…`);
   $("vtt").value = "";
+});
+
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  const dark = t === "dark";
+  $("theme").textContent = dark ? "☀️ Light mode" : "🌙 Dark mode";
+  $("theme").setAttribute("aria-pressed", String(dark));
+  document.querySelector('meta[name="color-scheme"]').content = t;
+}
+applyTheme(document.documentElement.dataset.theme);
+$("theme").addEventListener("click", () => {
+  const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  try { localStorage.setItem("andaaz-theme", t); } catch { /* private mode */ }
+  applyTheme(t);
 });
 
 window.addEventListener("hashchange", () => { const id = decodeURIComponent(location.hash.slice(1)); if (id && id !== current?.id) show(id); });
