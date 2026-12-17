@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Andaaz Se · measured recipes from Hindi cooking videos</title>
+<style>
+  :root {
+    --bg: #faf6f0; --card: #ffffff; --ink: #2b2118; --muted: #7a6a5c; --line: #ebe2d6;
+    --accent: #b5452b; --accent-ink: #ffffff;
+    --high: #2f7d4f; --high-bg: #e5f3ea; --medium: #9a6a00; --medium-bg: #fbf0d9; --low: #9b3b3b; --low-bg: #f8e4e4;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans Devanagari", sans-serif; background: var(--bg); color: var(--ink); }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+  header h1 { margin: 0; font-size: 32px; letter-spacing: -0.5px; }
+  header p { margin: 4px 0 24px; color: var(--muted); }
+  form { display: flex; gap: 10px; }
+  input { flex: 1; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: var(--card); }
+  button { padding: 12px 18px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: progress; }
+  .status { min-height: 24px; margin: 10px 2px; color: var(--muted); }
+  .status.error { color: var(--low); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-top: 8px; }
+  .top { display: grid; grid-template-columns: 1.1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 760px) { .top { grid-template-columns: 1fr; } }
+  .player { position: relative; padding-top: 56.25%; border-radius: 12px; overflow: hidden; background: #000; }
+  .player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  h2 { margin: 0 0 4px; font-size: 20px; }
+  .sub { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+  .summary { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .pill { font-size: 13px; padding: 3px 10px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); }
+  table { width: 100%; border-collapse: collapse; margin-top: 18px; }
+  th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding: 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.amt { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+  .hi { color: var(--muted); font-size: 14px; }
+  .phrase { font-size: 14px; }
+  .badge { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+  .badge.high { color: var(--high); background: var(--high-bg); }
+  .badge.medium { color: var(--medium); background: var(--medium-bg); }
+  .badge.low { color: var(--low); background: var(--low-bg); }
+  .ts { background: none; color: var(--accent); border: 1px solid var(--line); padding: 2px 8px; font-size: 13px; font-weight: 600; border-radius: 8px; }
+  .why { font-size: 12px; color: var(--muted); }
+  .history { margin-top: 28px; }
+  .history h3 { font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .history a { display: inline-block; margin: 0 8px 8px 0; padding: 6px 12px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 14px; }
+  footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Andaaz Se</h1>
+    <p>Paste a Hindi cooking video. Get every “ek katori” and “chutki bhar” in grams, with the moment it was said.</p>
+  </header>
+
+  <form id="f">
+    <input id="url" type="url" required placeholder="https://youtu.be/…  (a Hindi recipe video with captions)">
+    <button id="go">Measure it</button>
+  </form>
+  <div id="status" class="status"></div>
+
+  <section id="result"></section>
+
+  <section class="history">
+    <h3>Recent recipes</h3>
+    <div id="history"></div>
+  </section>
+
+  <footer>Grams come from plain, tested code and a units table, never from a model. Confidence: high = said and seen, medium = one source, low = vague (“swaad anusaar”) or not said.</footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmtT = (t) => (t == null ? "–" : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function seek(id, t) {
+  $("player").src = `https://www.youtube.com/embed/${id}?start=${Math.max(0, Math.floor(t) - 2)}&autoplay=1`;
+}
+
+function render(r) {
+  const v = r.video || {};
+  const counts = { high: 0, medium: 0, low: 0 };
+  r.ingredients.forEach((i) => counts[i.confidence]++);
+  const withAmt = r.ingredients.filter((i) => i.amount != null).length;
+  const rows = r.ingredients.map((i) => `
+    <tr>
+      <td><div>${esc(i.name)}</div><div class="hi">${esc(i.name_hi)}</div></td>
+      <td class="amt">${i.amount == null ? "to taste" : `${i.amount} ${i.amount_unit}`}</td>
+      <td class="phrase">${i.phrase ? `“${esc(i.phrase)}”` : "<span class='hi'>not said</span>"}</td>
+      <td><span class="badge ${i.confidence}">${i.confidence}</span><div class="why">${esc(i.why)}</div></td>
+      <td>${i.t == null ? "" : `<button class="ts" onclick="seek('${v.id}', ${i.t})">▶ ${fmtT(i.t)}</button>`}</td>
+    </tr>`).join("");
+  $("result").innerHTML = `
+    <div class="card">
+      <div class="top">
+        <div class="player"><iframe id="player" src="https://www.youtube.com/embed/${v.id}" allow="autoplay; encrypted-media" allowfullscreen title="video"></iframe></div>
+        <div>
+          <h2>${esc(r.title || "Recipe")}</h2>
+          <div class="sub">${esc(v.channel || "")}</div>
+          <div class="summary">
+            <span class="pill">${r.ingredients.length} ingredients</span>
+            <span class="pill">${withAmt} measured</span>
+            <span class="pill">${counts.high} high · ${counts.medium} medium · ${counts.low} low</span>
+          </div>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>Ingredient</th><th>Amount</th><th>What was said</th><th>Confidence</th><th>Proof</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+async function loadHistory() {
+  const list = await (await fetch("/api/recipes")).json();
+  $("history").innerHTML = list.length
+    ? list.map((r) => `<a href="#${r.id}" data-id="${r.id}">${esc(r.title || r.id)}</a>`).join("")
+    : "<span class='hi'>None yet.</span>";
+  $("history").querySelectorAll("a").forEach((a) => (a.onclick = () => show(a.dataset.id)));
+}
+
+async function show(id) {
+  const res = await fetch(`/api/recipes/${id}`);
+  if (res.ok) render(await res.json());
+}
+
+$("f").onsubmit = async (e) => {
+  e.preventDefault();
+  $("go").disabled = true;
+  $("status").className = "status";
+  $("status").textContent = "Reading the video's Hindi captions and measuring…";
+  try {
+    const res = await fetch("/api/recipes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: $("url").value }) });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || res.statusText);
+    render(body);
+    location.hash = body.id;
+    $("status").textContent = "";
+    loadHistory();
+  } catch (err) {
+    $("status").className = "status error";
+    $("status").textContent = err.message;
+  } finally {
+    $("go").disabled = false;
+  }
+};
+
+loadHistory();
+if (location.hash.length > 1) show(location.hash.slice(1));
+</script>
+</body>
+</html>

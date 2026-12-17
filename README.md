@@ -43,6 +43,14 @@ No model does arithmetic. Grams come from `andaaz/units.py`, which is unit-teste
 | Amazon Bedrock: Nova Lite, Voxtral Small | Optional `bedrock` engine |
 | Amazon Transcribe | Optional, for accounts on the Paid plan |
 
+## Demo web app (runs locally, no AWS needed)
+
+```bash
+python -m andaaz.server        # open http://localhost:8000 and paste a Hindi recipe video link
+```
+
+It fetches only the video's Hindi captions (a few KB), runs the same parser and unit conversion, and shows a recipe card: grams, what was said, confidence, and a ▶ timestamp button that jumps the embedded video to that moment. The API (`POST /api/recipes`, `GET /api/recipes`, `GET /api/recipes/<id>`) is the same one the AWS deployment serves.
+
 ## Run it
 
 Needs Python 3.12+, ffmpeg, and AWS credentials (`aws login`).
