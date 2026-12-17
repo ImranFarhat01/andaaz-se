@@ -1,0 +1,343 @@
+"""Turn the timed Hindi transcript into a written, step-by-step method.
+
+Plain code, no model: the cook's own words are cut into clauses, clauses that
+are cooking instructions are kept (an action verb, not a tip or an alternative),
+and nearby clauses are joined into steps. Each step keeps its timestamp.
+
+Two versions of every step:
+  hi  the cook's words, lightly cleaned (fillers like "तो यहां पे" removed)
+  en  built from what the step contains: actions, ingredients (with the measured
+      amounts from the recipe), heat, time and "until" cues. Rule-based, so it is
+      plain and short rather than literary.
+
+On AWS the English can instead come from Amazon Translate or a Bedrock model
+(ANDAAZ_TRANSLATE=translate|bedrock); the rule-based text stays the fallback.
+"""
+from __future__ import annotations
+
+import os
+import re
+import unicodedata
+
+from . import rules, units
+from .ingredients import get
+
+# --- clause boundaries -------------------------------------------------------
+# a clause ends after one of these verb forms (unless an auxiliary follows)...
+_END = {"दें", "दे", "देंगे", "दीजिए", "दिया", "लें", "ले", "लेंगे", "लीजिए", "लिया", "करें", "करे", "करेंगे", "कीजिए",
+        "पकाए", "पकाएं", "पकाएँ", "पकाएंगे", "डालें", "डाले", "डालेंगे", "मिलाएं", "मिलाएंगे", "चलाएं", "भूनें", "निकालें",
+        "रखें", "है", "हैं", "था", "थे", "थी", "होगा", "जाएगा", "जाएंगे", "लगेगा"}
+_AUX = {"है", "हैं", "था", "थे", "थी", "ना", "जाता", "जाती", "जाएगा", "जाएंगे", "रहें", "रहना", "देंगे", "दें", "दे",
+        "दीजिए", "लेंगे", "लें", "लेना", "होगा", "होती", "होता"}
+# ...and a new one starts before these discourse words
+_START = {"तो", "अब", "फिर"}
+
+# --- what makes a clause an instruction -------------------------------------
+# word prefix -> action (order of this table = order in the English sentence)
+_ACTIONS = [
+    ("heat", ("गरम", "गर्म", "हीट")),
+    ("add", ("डाल", "ऐड", "एड")),
+    ("roast", ("भून", "भुन", "रोस्ट", "सेंक", "सेक")),
+    ("fry", ("तल", "फ्राई")),
+    ("boil", ("उबाल",)),
+    ("knead", ("गूंथ", "गूँथ", "गुंथ")),
+    ("roll", ("बेल",)),
+    ("shape", ("बांध", "बाँध")),
+    ("mix", ("मिला", "मिक्स")),
+    ("cover", ("ढक", "कवर")),
+    ("cook", ("पका", "पकने", "पकाने")),
+    ("stir", ("चला",)),
+    ("cool", ("ठंडा",)),
+    ("off", ("बंद",)),
+    ("serve", ("सर्व",)),
+]
+_NOT_ACTION = {"ढक्कन", "सेकंड", "सेकेंड", "तलवार", "मतलब", "मिलते", "मिलती", "मिलता", "मिले", "मिलेगा", "बेलन",
+               "पकाया", "पकाते", "बंदा"}
+# clauses that are tips, options or negations, not steps
+_SKIP = {"अगर", "चाहें", "चाहे", "चाहिए", "जगह", "नहीं", "नही", "मत", "बताया", "बताती", "मार्केट", "शादियों", "होटल्स",
+         "लाइक", "सब्सक्राइब", "चैनल", "वीडियो", "कमेंट",
+         # "while / when / because / but / careful": explanations around a step, not the step
+         "वक्त", "जब", "क्योंकि", "लेकिन", "ध्यान", "चुका", "चुकी", "चुके"}
+# these words are actions only when a verb follows ("गरम करेंगे"), not as adjectives ("गर्म तेल")
+_NEEDS_VERB = {"heat": ("कर",), "cool": ("कर", "होने")}
+
+# the clause must tell the viewer to do something (imperative / "we will" / "have to")...
+_INSTR_END = ("ें", "ेंगे", "िए", "ीजिए", "ाए", "ाएं", "ाएँ")
+_INSTR_WORDS = {"दे", "ले", "डाला", "डाली", "डाले"}
+# ...and not describe, recap or offer an option
+_DESCRIBE = {"होती", "होता", "होते", "था", "थी", "थे", "सकते", "सकती", "सकता", "गया", "गई", "गए", "गयी", "देखेंगे",
+             "लगता", "लगती", "आएगा", "बनेगा", "बनता"}
+_COND = {"अगर", "चाहिए", "चाहें", "चाहे"}
+
+_FILLERS = ["कि", "क्या करना है कि", "क्या करना है", "क्या करेंगे", "जो है", "ऐसे", "जो है वह", "जो है वो", "यहां पे", "यहाँ पे", "यहां पर", "यहाँ पर",
+            "तो", "ना", "हमें", "हम", "आपको", "अब", "देखिए", "ये देखिए", "यह देखिए"]
+_GRATED = ("घिसा", "घिसी", "घिसे", "कद्दूकस")
+
+_HEAT = [("धीमी", "low"), ("लो", "low"), ("low", "low"), ("मीडियम", "medium"), ("मध्यम", "medium"),
+         ("तेज", "high"), ("हाई", "high")]
+_UNTIL = [(("सॉफ्ट", "नरम", "मुलायम", "गल"), "until soft"),
+          (("सुनहरा", "सुनहरी", "गोल्डन", "ब्राउन"), "until golden"),
+          (("गाढ़ा", "गाढा", "ड्राई", "सूख"), "until it thickens"),
+          (("खुशबू", "महक", "स्मेल"), "until it smells fragrant"),
+          (("मेल्ट", "पिघल"), "until melted")]
+
+_HEATABLE = {"ghee", "oil", "mustard_oil", "butter", "water", "milk"}
+
+GAP = 6.0          # seconds: instruction clauses closer than this join one step
+MAX_CLAUSES = 3
+
+
+def _norm(w: str) -> str:
+    return unicodedata.normalize("NFC", w).lower().replace("\u093c", "")
+
+
+def _words(transcript: dict) -> list[tuple[str, float]]:
+    out = []
+    for seg in (transcript or {}).get("segments", []):
+        ws = seg["text"].split()
+        if not ws:
+            continue
+        dur = max(float(seg.get("end", seg["t"])) - float(seg["t"]), 0.1)
+        out += [(w, round(float(seg["t"]) + dur * k / len(ws), 1)) for k, w in enumerate(ws)]
+    return out
+
+
+def _clauses(words: list[tuple[str, float]]) -> list[list[tuple[str, float]]]:
+    out, cur = [], []
+    for i, (w, t) in enumerate(words):
+        n = _norm(w)
+        if n in _START and cur:
+            out.append(cur)
+            cur = []
+        cur.append((w, t))
+        nxt = _norm(words[i + 1][0]) if i + 1 < len(words) else ""
+        if n in _END and nxt not in _AUX:
+            out.append(cur)
+            cur = []
+    if cur:
+        out.append(cur)
+    return out
+
+
+def _actions(norm: list[str]) -> list[str]:
+    found = []
+    for k, w in enumerate(norm):
+        if w in _NOT_ACTION or w.startswith(("सेकंड", "मतलब")):
+            continue
+        if w.startswith(_GRATED) or (w.startswith("बंद") and "गैस" not in norm and "फ्लेम" not in norm):
+            continue
+        nxt = norm[k + 1] if k + 1 < len(norm) else ""
+        for act, stems in _ACTIONS:
+            if w.startswith(stems) and act not in found:
+                if act in _NEEDS_VERB and not nxt.startswith(_NEEDS_VERB[act]):
+                    continue
+                found.append(act)
+    return [a for a, _ in _ACTIONS if a in found]
+
+
+def _ingredients(norm: list[str]) -> list[str]:
+    keys, i = [], 0
+    while i < len(norm):
+        m = rules._match(norm, i)
+        if m:
+            if m[0] not in keys and not (i and norm[i - 1] in ("या", "or")):   # "तेल या घी": the second is an option
+                keys.append(m[0])
+            i += m[1]
+        else:
+            i += 1
+    return keys
+
+
+def _clean_hi(words: list[str]) -> str:
+    s = " " + " ".join(words) + " "
+    for f in sorted(_FILLERS, key=len, reverse=True):
+        s = s.replace(f" {f} ", " ")
+    s = re.sub(r"\s+", " ", s).strip()
+    s = re.sub(r"^(और|फिर|उसके बाद)\s+", "", s)
+    return (s[0].upper() + s[1:] + "।") if s else ""
+
+
+def _minutes(norm: list[str]) -> int | None:
+    for k, w in enumerate(norm):
+        if w in ("मिनट", "minute", "minutes", "मिनिट") and k:
+            n = units._parse_number(norm[k - 1])
+            if n:
+                return int(n)
+    return None
+
+
+def _amount_text(item: dict) -> str:
+    a, u = item.get("amount"), item.get("amount_unit")
+    if a is None or not item.get("phrase"):
+        return ""
+    if u in ("g", "ml") and a >= 1000:
+        return f"{a / 1000:g} {'kg' if u == 'g' else 'L'}"
+    return f"{round(a, 1):g} {u}" if a < 10 else f"{round(a):g} {u}"
+
+
+def _join(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def english(step: dict, recipe_items: dict[str, dict]) -> str:
+    acts, keys, norm = step["actions"], step["ingredients"], step["_norm"]
+    names = []
+    for k in keys:
+        ing = get(k)
+        name = ing.en if ing else k
+        if any(w.startswith(_GRATED) for w in norm) and k == keys[0] and "add" in acts:
+            name = "grated " + name
+        amt = step["amounts"].get(k)
+        names.append(f"{name} ({amt})" if amt else name)
+    heat = next((h for w in norm for p, h in _HEAT if w.startswith(p) and (w != "लो" or "फ्लेम" in norm or "आंच" in norm)),
+                None)
+    mins = _minutes(norm)
+    until = next((u for stems, u in _UNTIL if any(w.startswith(stems) for w in norm)), None)
+    tail = "".join([f" on {heat} heat" if heat else "", f" for {mins} minutes" if mins else "",
+                    f" {until}" if until else ""])
+    out = []
+    things = _join(names) if names else ""
+    if "heat" in acts:
+        fats = [n for n, k in zip(names, keys) if k in _HEATABLE]
+        out.append(f"Heat {_join(fats)} in a pan." if fats else "Heat a pan.")
+        rest = [n for n, k in zip(names, keys) if k not in _HEATABLE]
+        things = _join(rest) if rest else ""
+    if "add" in acts and things:
+        top = any(w in ("ऊपर", "गार्निश") for w in norm)
+        out.append(f"{'Top with' if top else 'Add'} {things}.")
+        things = ""
+    if "roast" in acts or "fry" in acts:
+        out.append(f"{'Fry' if 'fry' in acts else 'Roast'} {things or 'it'}{tail}.")
+        tail, things = "", ""
+    if "boil" in acts:
+        out.append(f"Bring {things or 'it'} to a boil{tail}.")
+        tail, things = "", ""
+    if "knead" in acts:
+        out.append(f"Knead {things or 'into a firm dough'}.")
+    if "roll" in acts:
+        out.append("Roll it out.")
+    if "shape" in acts:
+        out.append("Shape into laddoos while still warm.")
+    if "mix" in acts:
+        out.append(f"Mix in {things}." if things else "Mix well.")
+        things = ""
+    if "cook" in acts or ("cover" in acts and tail):
+        out.append(f"{'Cover and cook' if 'cover' in acts else 'Cook'}{tail}.")
+        tail = ""
+    elif "cover" in acts:
+        out.append("Cover the pan.")
+    if "stir" in acts:
+        out.append("Stir now and then so it doesn't stick.")
+    if "cool" in acts:
+        out.append("Let it cool.")
+    if "off" in acts:
+        out.append("Turn off the heat.")
+    if "serve" in acts:
+        out.append("Serve.")
+    return " ".join(out)
+
+
+def build_method(transcript: dict, recipe: dict | None = None) -> list[dict]:
+    """[{"t": seconds, "hi": "...", "en": "...", "ingredients": [keys]}] in video order."""
+    items = {i.get("key") or i.get("name"): i for i in (recipe or {}).get("ingredients", [])}
+    steps: list[dict] = []
+    after_if = skipped = False
+    for clause in _clauses(_words(transcript)):
+        raw = [w for w, _ in clause]
+        norm = [_norm(w) for w in raw]
+        was_if, after_if = after_if, any(w in _COND for w in norm)
+        joined = " ".join(norm)
+        skip = ((was_if and norm[0] == "तो")              # "अगर ... | तो ..." : an option, not a step
+                or (skipped and norm[0] in ("और", "या"))   # "... सकते हैं | और ..." continues it
+                or any(w in _SKIP or w in _DESCRIBE for w in norm) or "नहीं तो" in joined
+                or not (any(w.endswith(_INSTR_END) or w in _INSTR_WORDS for w in norm)
+                        or re.search(r"(ना|नी|ने) है|(देते|लेते|डालते|करते) हैं", joined)))
+        skipped = skip
+        if skip:
+            continue
+        acts = _actions(norm)
+        if not acts:
+            continue
+        keys = _ingredients(norm)
+        hi = _clean_hi(raw)
+        if len(hi) < 6:
+            continue
+        t0, t1 = clause[0][1], clause[-1][1]
+        prev = steps[-1] if steps else None
+        if prev and t0 - prev["_end"] <= GAP and prev["_n"] < MAX_CLAUSES:
+            prev["hi"] = prev["hi"][:-1] + ", " + hi[0].lower() + hi[1:]
+            prev["actions"] = [a for a, _ in _ACTIONS if a in prev["actions"] or a in acts]
+            prev["ingredients"] += [k for k in keys if k not in prev["ingredients"]]
+            prev["_norm"] += norm
+            prev["_end"], prev["_n"] = t1, prev["_n"] + 1
+            continue
+        steps.append({"t": t0, "hi": hi, "actions": acts, "ingredients": keys, "_norm": norm, "_end": t1, "_n": 1})
+    # show each amount once: at the step where it was said, else at the first step naming the ingredient
+    used: set[str] = set()
+    for s in steps:
+        s["amounts"] = {}
+    for near in (True, False):
+        for s in steps:
+            for k in s["ingredients"]:
+                it = items.get(k)
+                if k in used or not it or not _amount_text(it):
+                    continue
+                if near and not (it.get("t") is not None and s["t"] - 3 <= it["t"] <= s["_end"] + 3):
+                    continue
+                s["amounts"][k] = _amount_text(it)
+                used.add(k)
+    out = []
+    recent: list[set[str]] = []      # ingredients added in the last two steps
+    for s in steps:
+        if "add" in s["actions"]:
+            again = set().union(*recent[-2:]) if recent else set()
+            s["ingredients"] = [k for k in s["ingredients"] if k not in again]
+            recent.append(set(s["ingredients"]))
+        else:
+            recent.append(set())
+        en = english(s, items)
+        if not en:
+            continue
+        out.append({"n": len(out) + 1, "t": s["t"], "hi": s["hi"], "en": en, "ingredients": s["ingredients"]})
+    # drop repeats: the same English twice in a row, or a lone "Serve." before the real serving step
+    out = [s for k, s in enumerate(out)
+           if not (k + 1 < len(out) and (s["en"] == out[k + 1]["en"]
+                                         or (s["en"] == "Serve." and "Serve." in out[k + 1]["en"])))]
+    serves = [s for s in out if s["en"].endswith("Serve.")]
+    for s in serves[:-1]:            # serve once, at the end
+        s["en"] = s["en"][: -len("Serve.")].strip()
+    out = [s for s in out if s["en"]]
+    for k, s in enumerate(out, 1):
+        s["n"] = k
+    return _translate(out)
+
+
+def _translate(steps: list[dict]) -> list[dict]:
+    """Optional: replace rule-based English with Amazon Translate / Bedrock when enabled on AWS."""
+    mode = os.environ.get("ANDAAZ_TRANSLATE", "rules")
+    if mode == "rules" or not steps:
+        for s in steps:
+            s["en_source"] = "rules"
+        return steps
+    try:
+        if mode == "translate":
+            from .aws import client
+            tr = client("translate")
+            for s in steps:
+                s["en"] = tr.translate_text(Text=s["hi"], SourceLanguageCode="hi",
+                                            TargetLanguageCode="en")["TranslatedText"]
+                s["en_source"] = "amazon-translate"
+        elif mode == "bedrock":
+            from .llm import converse_json
+            res = converse_json(
+                "Translate each Hindi cooking step into one short, clear English instruction. "
+                'Return JSON {"en": [string, ...]} with the same number of items.',
+                [{"text": "\n".join(f"{s['n']}. {s['hi']}" for s in steps)}])
+            for s, e in zip(steps, res.get("en", [])):
+                s["en"], s["en_source"] = e, "bedrock"
+    except Exception as e:  # noqa: BLE001  -- AWS not available: keep the rule-based English
+        from .log import log
+        log("translate_fallback", "WARN", mode=mode, error=type(e).__name__)
+        for s in steps:
+            s.setdefault("en_source", "rules")
+    return steps

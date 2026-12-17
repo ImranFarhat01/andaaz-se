@@ -17,6 +17,7 @@ Built for the WeMakeDevs x AWS Winter Hacks hackathon (Dec 17 to 20, 2026), with
 
 - **Built for Hindi kitchens.** It understands Hindi, Hinglish and English said in Devanagari ("टू टेबल स्पून"), feminine and masculine spoon forms, "सवा / पौने", and skips alternatives ("घी या बिना घी").
 - **Grams you can trust.** No language model does arithmetic. A tested Python function and a sourced units table (`data/units.json`) turn katori, mutthi, chutki, chammach and cups into grams using per-ingredient densities.
+- **The full written recipe, in Hindi or English.** The cook's own words are cut into numbered steps (हिंदी), each with a ▶ timestamp, and a switch shows them in English with the measured amounts filled in ("Heat ghee (55 g) in a pan").
 - **Proof for every number.** Each amount shows the exact Hindi phrase and a timestamp into the video.
 - **Honest about uncertainty.** Vague amounts ("swaad anusaar") and ingredients that are only shown, never said, are marked low confidence instead of being invented.
 - **Measured accuracy.** A labelled test set with a held-out split, and the numbers below, including what fails.
@@ -28,7 +29,7 @@ flowchart LR
   U[Browser] -->|HTTPS| APIGW[Amazon API Gateway<br/>HTTP API, throttled]
   APIGW --> L[AWS Lambda<br/>Python 3.12, X-Ray]
   L -->|Hindi captions| YT[(YouTube)]
-  L --> P[Parser + unit conversion<br/>plain Python, 61 tests]
+  L --> P[Parser + unit conversion<br/>plain Python, 66 tests]
   P --> DB[(Amazon DynamoDB<br/>recipes)]
   L --> CW[Amazon CloudWatch<br/>JSON logs, alarms, dashboard]
   CW --> SNS[Amazon SNS<br/>e-mail alerts]
@@ -47,6 +48,8 @@ The web API (`andaaz/api.py`) is one module used both by the local server and by
 | Vision | Amazon Rekognition Video (labels + on-screen text) | Amazon Nova Lite on Bedrock |
 | Recipe | Rule-based Hindi amount parser | One Nova call, then the same plain-code conversion |
 
+**Written method** (`andaaz/method.py`): the timed transcript is cut into clauses at Hindi verb endings; a clause becomes a step only if it gives an instruction (an action verb such as डालें, भून लेना है, ढक के पकाएं) and is not a tip, an option ("अगर… तो", "कर सकते हैं"), a negation or an observation ("हो गया है"). Nearby clauses join into one step. The English is built by rules from what each step contains: actions, ingredients with their measured amounts, heat ("धीमी आंच" → low heat), time ("15 मिनट") and cues like "until soft". It is plain rather than literary. With `ANDAAZ_TRANSLATE=translate` (Amazon Translate) or `=bedrock` the English comes from AWS instead, falling back to the rules if the call fails.
+
 **Confidence:** high when speech gives an amount and the video confirms the ingredient; medium when one source gives the amount; low when the amount is vague or missing, or the sources disagree.
 
 ## Quick start (2 minutes, no AWS account needed)
@@ -58,7 +61,7 @@ pip install -r requirements.txt
 python -m andaaz.server                               # open http://localhost:8000
 ```
 
-Paste a Hindi recipe link (or press **Gajar halwa**). The page shows grams, what was said, confidence and timestamp buttons. You can scale the recipe (×½ to ×4), copy the list, download JSON or print it. If YouTube refuses the caption download, upload the `.vtt` file instead.
+Paste a Hindi recipe link (or press **Gajar halwa**). The page shows grams, what was said, confidence and timestamp buttons, then the step-by-step method with a हिंदी / English switch. You can scale the recipe (×½ to ×4), copy the list, download JSON or print it. If YouTube refuses the caption download, upload the `.vtt` file instead.
 
 ## API
 
@@ -80,7 +83,7 @@ Errors are always `{"error": "...", "code": "...", "request_id": "..."}` with a 
 | Reliability | API Gateway throttling (5 req/s, burst 10); yt-dlp timeouts and retries; caption-upload fallback when YouTube blocks cloud IPs; recipe cache by video id |
 | Observability | One JSON log line per request (request id, status, latency, ingredient count); X-Ray tracing; CloudWatch alarms (errors, throttles, p95 latency, 5xx) → SNS e-mail; CloudWatch dashboard with a Logs Insights panel |
 | Cost control | Serverless, pay-per-request DynamoDB, 7-day S3 expiry, 1-week log retention, optional $5 budget alert (`-c alertEmail=…`); everything is on the AWS Free plan list |
-| Quality | GitHub Actions CI on every push: ruff lint, 61 unit tests on Python 3.12 and 3.14, CDK assertion tests, a smoke test of the built Lambda package, `cdk synth` |
+| Quality | GitHub Actions CI on every push: ruff lint, 66 unit tests on Python 3.12 and 3.14, CDK assertion tests, a smoke test of the built Lambda package, `cdk synth` |
 | Accessibility | Keyboard and screen-reader friendly (labels, live regions, focus styles, skip link), light theme by default with a remembered dark-mode switch, reduced motion, mobile layout, print view |
 
 ## Deploy to AWS
@@ -96,7 +99,7 @@ cdk deploy -c alertEmail=you@example.com   # optional: alarm and budget e-mails
 ## Tests
 
 ```bash
-pytest -q                                  # 61 tests: units, parser, captions, API, eval
+pytest -q                                  # 66 tests: units, parser, method, captions, API, eval
 pip install -r infra/requirements.txt && python infra/build_lambda.py
 pytest -q infra/tests -c /dev/null         # CDK assertions (IAM, alarms, throttling, S3)
 ruff check .

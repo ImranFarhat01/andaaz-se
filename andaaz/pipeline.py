@@ -23,6 +23,7 @@ from pathlib import Path
 
 from . import aws, llm, media, rules
 from .fusion import finalize
+from .method import build_method
 
 # Rough per-video cost line (USD). Check the pricing pages.
 PRICE_TRANSCRIBE_PER_MIN = 0.024
@@ -113,6 +114,9 @@ def run(video: Path | None, mode: str = "fused", reuse: bool = False, vocab: boo
             raw = fuse_raw(use_t, use_e)
         _save(raw_path, raw)
     recipe = finalize(raw, use_e)
+    if transcript and mode != "video":
+        recipe["method"] = build_method(transcript, recipe)
+        recipe["steps"] = recipe.get("steps") or [m["en"] for m in recipe["method"]]
 
     used_transcribe = need_speech and transcript.get("backend") == "transcribe"
     cost = (minutes * PRICE_TRANSCRIBE_PER_MIN if used_transcribe else 0) + llm.COST["usd"]

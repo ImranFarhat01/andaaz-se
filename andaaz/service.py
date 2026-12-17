@@ -12,6 +12,7 @@ from pathlib import Path
 
 from .captions import parse_captions
 from .fusion import finalize
+from .method import build_method
 from .rules import extract
 from .youtube import fetch_captions, video_id
 
@@ -39,6 +40,8 @@ def build_recipe(vtt: Path, meta: dict) -> dict:
     t0 = time.time()
     transcript = parse_captions(vtt)
     recipe = finalize(extract(transcript), None)
+    recipe["method"] = build_method(transcript, recipe)
+    recipe["steps"] = [m["en"] for m in recipe["method"]]
     recipe["title"] = meta.get("title") or recipe.get("title")
     recipe["video"] = {k: meta.get(k) for k in ("id", "title", "channel", "duration")}
     recipe["meta"] = {"engine": "free", "speech": "youtube-captions", "extract": "rules",

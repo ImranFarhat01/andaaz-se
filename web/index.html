@@ -92,6 +92,16 @@
   .badge.low { color: var(--low); background: var(--low-bg); }
   .ts { background: transparent; color: var(--accent); border: 1px solid var(--line); padding: 3px 9px; font-size: 13px; font-weight: 650; border-radius: 8px; white-space: nowrap; }
   .why { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .method { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 18px; }
+  .method-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .method h3 { margin: 0; font-size: 18px; }
+  .method ol { list-style: none; counter-reset: step; padding: 0; margin: 14px 0 0; }
+  .method li { counter-increment: step; display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .method li:last-child { border-bottom: 0; }
+  .method li::before { content: counter(step); width: 28px; height: 28px; border-radius: 50%; background: var(--soft); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+  .method li p { margin: 2px 0 0; }
+  .method li p[lang=hi] { font-size: 17px; line-height: 1.7; }
+  .method .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
   .history { margin-top: 30px; }
   .history h2 { font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
   .history ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -103,7 +113,7 @@
   footer dd { margin: 0; }
   .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
   .toast.show { opacity: 1; }
-  @media print { form, .history, .row, .tools, .ts, footer, .player, .skip { display: none !important; } .panel { box-shadow: none; border: 0; } }
+  @media print { form, .history, .row, .tools, .method .scale, .ts, footer, .player, .skip { display: none !important; } .panel { box-shadow: none; border: 0; } }
 </style>
 </head>
 <body>
@@ -226,7 +236,7 @@ function render(r) {
             <div class="scale" role="group" aria-label="Scale the recipe">
               ${[0.5, 1, 2, 4].map((f) => `<button type="button" data-f="${f}" aria-pressed="${f === factor}">×${f === 0.5 ? "½" : f}</button>`).join("")}
             </div>
-            <button type="button" class="ghost" id="copy">Copy list</button>
+            <button type="button" class="ghost" id="copy">Copy recipe</button>
             <button type="button" class="ghost" id="json">Download JSON</button>
             <button type="button" class="ghost" onclick="window.print()">Print</button>
           </div>
@@ -239,17 +249,56 @@ function render(r) {
           <tbody>${rows}</tbody>
         </table>
       </div>
+      ${methodHtml(r, v)}
     </article>`;
+}
+
+let lang = (() => { try { return localStorage.getItem("andaaz-lang") === "en" ? "en" : "hi"; } catch { return "hi"; } })();
+
+function methodHtml(r, v) {
+  const steps = r.method || [];
+  if (!steps.length) return "";
+  const canPlay = YT_ID.test(v.id || "");
+  const auto = steps.some((s) => s.en_source === "rules");
+  const items = steps.map((s) => `
+    <li>
+      <div>${lang === "hi" ? `<p lang="hi">${esc(s.hi)}</p>` : `<p lang="en">${esc(s.en)}</p>`}</div>
+      <div>${canPlay && s.t != null ? `<button type="button" class="ts" data-t="${Number(s.t)}" aria-label="Play step ${s.n} at ${fmtT(s.t)}">▶ ${fmtT(s.t)}</button>` : ""}</div>
+    </li>`).join("");
+  return `
+    <section class="method" aria-labelledby="mtitle">
+      <div class="method-head">
+        <h3 id="mtitle">${lang === "hi" ? "बनाने की विधि" : "Method"}</h3>
+        <div class="scale" role="group" aria-label="Language of the method">
+          <button type="button" data-lang="hi" aria-pressed="${lang === "hi"}" lang="hi">हिंदी</button>
+          <button type="button" data-lang="en" aria-pressed="${lang === "en"}">English</button>
+        </div>
+      </div>
+      <ol>${items}</ol>
+      <p class="note">${lang === "hi"
+        ? "ये स्टेप्स वीडियो में बोले गए शब्दों से अपने-आप बने हैं। ▶ दबाकर वो पल देखें।"
+        : auto ? "English steps are written automatically from the Hindi steps by simple rules, so they are short and plain. Press ▶ to see the moment in the video."
+               : "English steps are machine-translated from the Hindi steps. Press ▶ to see the moment in the video."}</p>
+    </section>`;
 }
 
 $("result").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b || !current) return;
   if (b.dataset.t) return seek(Number(b.dataset.t));
-  if (b.dataset.f) { factor = Number(b.dataset.f); const src = $("player")?.src; render(current); if (src && $("player")) $("player").src = src; return; }
+  if (b.dataset.f || b.dataset.lang) {
+    if (b.dataset.f) factor = Number(b.dataset.f);
+    if (b.dataset.lang) { lang = b.dataset.lang; try { localStorage.setItem("andaaz-lang", lang); } catch { /* private mode */ } }
+    const src = $("player")?.src; render(current); if (src && $("player")) $("player").src = src;
+    if (b.dataset.lang) document.querySelector(`[data-lang="${lang}"]`)?.focus();
+    return;
+  }
   if (b.id === "copy") {
-    const text = `${current.title || "Recipe"}\n` + current.ingredients.map((i) => `- ${i.name}: ${amountText(i)}`).join("\n");
-    navigator.clipboard.writeText(text).then(() => toast("Copied the ingredient list"), () => toast("Couldn't copy"));
+    const steps = (current.method || []).map((s, k) => `${k + 1}. ${lang === "hi" ? s.hi : s.en}`);
+    const text = `${current.title || "Recipe"}\n\n${lang === "hi" ? "सामग्री" : "Ingredients"}\n`
+      + current.ingredients.map((i) => `- ${i.name}${lang === "hi" && i.name_hi ? ` (${i.name_hi})` : ""}: ${amountText(i)}`).join("\n")
+      + (steps.length ? `\n\n${lang === "hi" ? "विधि" : "Method"}\n${steps.join("\n")}` : "");
+    navigator.clipboard.writeText(text).then(() => toast("Copied the recipe"), () => toast("Couldn't copy"));
   }
   if (b.id === "json") {
     const a = document.createElement("a");

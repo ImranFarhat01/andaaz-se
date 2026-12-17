@@ -1,0 +1,59 @@
+"""Written method: Hindi steps from the cook's words, rule-based English, timestamps."""
+from andaaz.method import build_method
+
+SEGS = [
+    (19, "तो इसे बनाने के लिए हम एक पैन में चार चम्मच घी गरम करेंगे"),
+    (28, "घिसा हुआ गाजर डाल दें"),
+    (50, "10 मिनट के लिए मीडियम फ्लेम पे भून लेना है"),
+    (62, "मलाई वाली या बिना मलाई वाली कोई भी दूध आप इसमें ऐड कर सकते हैं"),
+    (71, "दूध डालने के बाद हम इसे अच्छे से मिक्स करेंगे"),
+    (74, "और इसके बाद हम इसे ढक के धीमी आंच प 15 मिनट तक पकाए"),
+    (100, "चीनी जो है वो अच्छे से मिक्स हो गया है"),
+    (120, "आधा कप हम इसमें चीनी डाल देंगे"),
+    (150, "पिस्ता इसमें नहीं डाले"),
+    (160, "अगर आपके पास खोया नहीं है"),
+    (162, "तो दूध की मलाई ऐड कर दें"),
+    (215, "गैस को बंद कर देते हैं"),
+]
+TRANSCRIPT = {"segments": [{"t": t, "end": t + 3, "text": s} for t, s in SEGS]}
+RECIPE = {"ingredients": [
+    {"key": "ghee", "amount": 55.0, "amount_unit": "g", "phrase": "चार चम्मच", "t": 20},
+    {"key": "sugar", "amount": 102.0, "amount_unit": "g", "phrase": "आधा कप", "t": 120},
+    {"key": "carrot", "amount": None, "amount_unit": "g", "phrase": "", "t": 28}]}
+
+
+def method():
+    return build_method(TRANSCRIPT, RECIPE)
+
+
+def test_steps_keep_order_time_and_both_languages():
+    m = method()
+    assert [s["n"] for s in m] == list(range(1, len(m) + 1))
+    assert all(s["hi"].endswith("।") and s["en"] and s["en_source"] == "rules" for s in m)
+    assert [s["t"] for s in m] == sorted(s["t"] for s in m)
+    assert m[0]["t"] == 19
+
+
+def test_english_has_actions_amounts_heat_and_time():
+    en = " ".join(s["en"] for s in method())
+    assert "Heat ghee (55 g) in a pan." in en
+    assert "grated carrot" in en
+    assert "on medium heat for 10 minutes" in en
+    assert "Cover and cook on low heat for 15 minutes." in en
+    assert "Add sugar (102 g)." in en
+    assert "Turn off the heat." in en
+
+
+def test_tips_options_negations_and_observations_are_not_steps():
+    hi = " ".join(s["hi"] for s in method())
+    for not_a_step in ("सकते", "पिस्ता", "मलाई", "हो गया", "खोया"):
+        assert not_a_step not in hi, not_a_step
+
+
+def test_fillers_removed_from_hindi():
+    first = method()[0]["hi"]
+    assert not first.startswith("तो") and " हम " not in first
+
+
+def test_empty_transcript():
+    assert build_method({"segments": []}) == []
