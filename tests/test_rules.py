@@ -71,3 +71,11 @@ def test_alternatives_and_negations_are_skipped():
     r = {i["key"]: i for i in finalize(extract(t), None)["ingredients"]}
     assert "cream" not in r and "milk" in r
     assert r["cardamom_powder"]["amount"] == 1.12    # 0.5 tsp x 5 ml x 0.45
+
+
+def test_english_units_in_devanagari_across_lines():
+    t = {"segments": [{"t": 0, "end": 3, "text": "हम इसमें सिर्फ टू टेबल"},
+                      {"t": 3, "end": 6, "text": "स्पून शुद्ध घी डालेंगे और हाफ केजी गुड़"}]}
+    r = {i["key"]: i for i in finalize(extract(t), None)["ingredients"]}
+    assert r["ghee"]["amount"] == 27         # 2 tbsp = 27.3 g
+    assert r["jaggery"]["amount"] == 500

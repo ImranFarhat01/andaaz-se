@@ -109,7 +109,11 @@ Amount coverage = share of labelled amounts for which a number was produced at a
 | Day 1 baseline (free engine, YouTube captions + rules) | 1 | 100% | 80% | 50% | 0% | 75% |
 | + chammach = tbsp, "छोटी चम्मच", skip alternatives ("या बिना", "की जगह") | 1 | 100% | 89% | 50% | 0% | 100% |
 
-The 4 missing amounts (khoya, cashews, almonds, raisins) are never spoken in this video, only shown. They come out as low confidence, which is correct; filling them is the job of the vision step.
+| + 2nd clip (alsi gond laddoo), English units in Devanagari ("टू टेबल स्पून"), flaxseed | 2 | 100% | 88% | 46% | 0% | 83% |
+
+Known misses on clip 2: auto-captions turn "हेल्दी" into "हल्दी" and "गुड़" into "गोल्ड", so "हाफ केजी गुड़" is lost; the speaker says "वन टेबल स्पून हल्दी" while the description says 1 tsp (counted as a 200% error).
+
+The 4 missing amounts in clip 1 (khoya, cashews, almonds, raisins) are never spoken in this video, only shown. They come out as low confidence, which is correct; filling them is the job of the vision step.
 
 ## Built with AI coding tools
 

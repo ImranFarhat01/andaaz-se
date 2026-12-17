@@ -1,0 +1,16 @@
+{
+  "clip": "alsi_gond_laddoo",
+  "group": "youtube_measured",
+  "url": "https://youtu.be/oaG80upQX5U",
+  "creator": "Cooking Arts by Pooja",
+  "title": "Alsi (flaxseed) gond laddoo",
+  "source": "Amounts from the video description, converted with the standard sizes in data/units.json (cup 240 ml, tsp 5 ml). 'Shudh ghee - according to requirement' has no amount; 'dry fruits' not labelled (no single ingredient). Timestamps not labelled yet.",
+  "ingredients": [
+    {"name": "alsi", "amount": 400, "unit": "g", "described": "400 gm", "t": null},
+    {"name": "gond", "amount": 100, "unit": "g", "described": "100 gm", "t": null},
+    {"name": "atta", "amount": 127, "unit": "g", "described": "1 cup", "t": null},
+    {"name": "gud", "amount": 500, "unit": "g", "described": "500 gm", "t": null},
+    {"name": "ghee", "amount": null, "unit": "g", "described": "according to requirement", "t": null},
+    {"name": "haldi", "amount": 2.5, "unit": "g", "described": "1 tsp", "t": null}
+  ]
+}

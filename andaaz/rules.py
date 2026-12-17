@@ -22,7 +22,10 @@ def _tok(s: str) -> list[str]:
     return units._tokens(s)
 
 
-_FILLER = {"सा", "सी", "से", "भर", "sa", "si", "bhar", "ka", "ki", "ke", "का", "की", "के"}
+_FILLER = {"सा", "सी", "से", "भर", "sa", "si", "bhar", "ka", "ki", "ke", "का", "की", "के",
+           # adjectives that sit between the amount and the name: "टू टेबल स्पून शुद्ध घी"
+           "शुद्ध", "देसी", "ताजा", "ताजी", "घिसा", "घिसी", "हुआ", "हुई", "कटा", "कटी", "बारीक",
+           "shudh", "desi", "taza", "ghisa", "hua"}
 _QTY: set[str] = set(_FILLER)
 for _w in list(units.NUMBER_WORDS) + list(units.SAWA) + list(units.PAUNE) + list(units.UNIT_WORDS):
     _QTY.update(_tok(_w))
@@ -81,6 +84,14 @@ def _stream(transcript: dict | None) -> tuple[list[str], list[float]]:
         for k, tok in enumerate(st):
             toks.append(tok)
             times.append(round(float(seg["t"]) + dur * k / len(st), 1))
+    # glue two-word units that a caption line break split apart ("टेबल" | "स्पून")
+    i = 0
+    while i < len(toks) - 1:
+        pair = toks[i] + "_" + toks[i + 1]
+        if pair in units.UNIT_WORDS:
+            toks[i:i + 2] = [pair]
+            times[i:i + 2] = [times[i]]
+        i += 1
     return toks, times
 
 

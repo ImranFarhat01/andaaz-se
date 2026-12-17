@@ -24,7 +24,7 @@ class Ingredient:
 _I = Ingredient
 INGREDIENTS: list[Ingredient] = [
     # flours and grains
-    _I("atta", "whole wheat flour", "आटा", 0.53, aliases=("aata", "gehun ka atta", "wheat flour", "गेहूं का आटा", "flour")),
+    _I("atta", "whole wheat flour", "आटा", 0.53, aliases=("aata", "gehun ka atta", "wheat flour", "गेहूं का आटा", "flour", "आटे", "aate", "गेहूं", "gehun", "gehu")),
     _I("maida", "all-purpose flour", "मैदा", 0.53, aliases=("refined flour", "plain flour")),
     _I("besan", "gram flour", "बेसन", 0.45, aliases=("chickpea flour",)),
     _I("makki_atta", "maize flour", "मक्की का आटा", 0.6, aliases=("makki ka atta", "makka atta", "corn flour", "मक्के का आटा")),
@@ -62,8 +62,9 @@ INGREDIENTS: list[Ingredient] = [
     _I("cardamom_powder", "cardamom powder", "इलायची पाउडर", 0.45, aliases=("elaichi powder", "ilaichi powder")),
     _I("ginger", "ginger", "अदरक", 0.6, piece_g=10, aliases=("adrak", "adrak paste")),
     _I("garlic", "garlic cloves", "लहसुन", 0.6, piece_g=4, aliases=("lahsun", "lehsun", "lasun", "garlic")),
+    _I("alsi", "flaxseed", "अलसी", 0.55, aliases=("flaxseed", "flax seeds", "flaxseeds", "alsi ke beej", "फ्लेक्सीड")),
     _I("til", "sesame seeds", "तिल", 0.55, aliases=("sesame", "safed til")),
-    _I("gond", "edible gum", "गोंद", 0.6, aliases=("gondh", "edible gum")),
+    _I("gond", "edible gum", "गोंद", 0.6, aliases=("gondh", "edible gum", "गोंड")),
     _I("tea_leaves", "tea leaves", "चाय पत्ती", 0.35, aliases=("chai patti", "chai patti", "patti")),
     # vegetables (counted by piece)
     _I("onion", "onion", "प्याज", 0.6, piece_g=110, aliases=("pyaaz", "pyaz", "kanda")),

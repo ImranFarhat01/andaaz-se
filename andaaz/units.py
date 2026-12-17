@@ -44,6 +44,8 @@ NUMBER_WORDS = {
     "pao": 0.25, "paav": 0.25, "पाव": 0.25, "quarter": 0.25,
     "dedh": 1.5, "डेढ़": 1.5, "डेढ": 1.5,
     "dhai": 2.5, "dhaai": 2.5, "ढाई": 2.5,
+    # English numbers as Hindi speakers say them, written in Devanagari by auto-captions
+    "वन": 1, "टू": 2, "थ्री": 3, "फोर": 4, "फाइव": 5, "सिक्स": 6, "हाफ": 0.5, "क्वार्टर": 0.25,
 }
 SAWA = {"sawa", "sava", "सवा"}      # +0.25  (sawa do = 2.25)
 PAUNE = {"paune", "pone", "पौने"}   # -0.25  (paune do = 1.75)
@@ -61,7 +63,8 @@ UNIT_WORDS: dict[str, str] = {
     # spoons
     "chammach": "chammach", "chamach": "chammach", "chammich": "chammach", "चम्मच": "chammach", "spoon": "chammach",
     "tsp": "tsp", "teaspoon": "tsp", "चाय_का_चम्मच": "tsp", "chai_ka_chammach": "tsp",
-    "tbsp": "tbsp", "tablespoon": "tbsp", "bada_chammach": "tbsp", "बड़ा_चम्मच": "tbsp", "बडा_चम्मच": "tbsp",
+    "tbsp": "tbsp", "tablespoon": "tbsp", "टेबल_स्पून": "tbsp", "टेबलस्पून": "tbsp", "table_spoon": "tbsp",
+    "टी_स्पून": "tsp", "टीस्पून": "tsp", "tea_spoon": "tsp", "स्पून": "chammach", "bada_chammach": "tbsp", "बड़ा_चम्मच": "tbsp", "बडा_चम्मच": "tbsp",
     "chhota_chammach": "tsp", "chota_chammach": "tsp", "छोटा_चम्मच": "tsp",
     "chhoti_chammach": "tsp", "choti_chammach": "tsp", "छोटी_चम्मच": "tsp",
     "badi_chammach": "tbsp", "बडी_चम्मच": "tbsp",
@@ -71,7 +74,7 @@ UNIT_WORDS: dict[str, str] = {
     "kadchhi": "ladle", "karchi": "ladle", "kalchhi": "ladle", "करछी": "ladle", "ladle": "ladle",
     # metric
     "g": "g", "gm": "g", "gram": "g", "grams": "g", "gms": "g", "ग्राम": "g",
-    "kg": "kg", "kilo": "kg", "किलो": "kg",
+    "kg": "kg", "kilo": "kg", "किलो": "kg", "केजी": "kg", "किलोग्राम": "kg",
     "ml": "ml", "एमएल": "ml", "l": "l", "litre": "l", "liter": "l", "लीटर": "l",
     # pieces
     "piece": "piece", "pieces": "piece", "nos": "piece", "pcs": "piece", "dana": "piece", "dane": "piece",
@@ -110,7 +113,8 @@ def _tokens(phrase: str) -> list[str]:
     # glue multi-word units so they become one token
     for multi in ("chai ka chammach", "चाय का चम्मच", "bada chammach", "बड़ा चम्मच", "बडा चम्मच",
                   "chhota chammach", "chota chammach", "छोटा चम्मच",
-                  "chhoti chammach", "choti chammach", "छोटी चम्मच", "badi chammach", "बड़ी चम्मच", "बडी चम्मच"):
+                  "chhoti chammach", "choti chammach", "छोटी चम्मच", "badi chammach", "बड़ी चम्मच", "बडी चम्मच",
+                  "टेबल स्पून", "टी स्पून", "table spoon", "tea spoon"):
         s = s.replace(multi, multi.replace(" ", "_"))
     s = re.sub(r"(\d)([a-z\u0900-\u097f])", r"\1 \2", s)   # "200g" -> "200 g"
     s = re.sub(r"[,.;:!?()\"'।]", " ", s.replace("½", " 0.5 "))
