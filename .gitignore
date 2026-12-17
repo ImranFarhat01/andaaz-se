@@ -10,3 +10,6 @@ videos/
 *.wav
 .env
 .DS_Store
+infra/build/
+infra/cdk.out/
+cdk.out/

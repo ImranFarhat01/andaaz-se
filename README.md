@@ -51,6 +51,23 @@ python -m andaaz.server        # open http://localhost:8000 and paste a Hindi re
 
 It fetches only the video's Hindi captions (a few KB), runs the same parser and unit conversion, and shows a recipe card: grams, what was said, confidence, and a ▶ timestamp button that jumps the embedded video to that moment. The API (`POST /api/recipes`, `GET /api/recipes`, `GET /api/recipes/<id>`) is the same one the AWS deployment serves.
 
+## Deploy to AWS (CDK)
+
+`infra/` holds a CDK app (Python): API Gateway HTTP API → Lambda (`andaaz.handlers.api`,
+same routes as the local server) → DynamoDB recipe table, a private S3 bucket for clips
+(7-day expiry), Rekognition permissions, X-Ray tracing, week-long CloudWatch logs and an
+optional budget alert. All services are on the AWS Free plan list. No Docker needed.
+
+```bash
+pip install -r infra/requirements.txt && npm install -g aws-cdk
+python infra/build_lambda.py          # builds infra/build/api (code + yt-dlp)
+cd infra && cdk synth                 # works without an AWS account
+aws login && cdk bootstrap && cdk deploy   # prints the Url to open
+```
+
+If YouTube blocks requests from Lambda, the page can send the captions file instead
+(`POST /api/recipes` with `{"vtt": "..."}`).
+
 ## Run it
 
 Needs Python 3.12+, ffmpeg, and AWS credentials (`aws login`).
