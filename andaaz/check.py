@@ -41,7 +41,11 @@ def main() -> None:
     _try("S3 working bucket", aws.ensure_bucket)
     _try(f"Bedrock {aws.MODEL_ID}", _hello(aws.MODEL_ID))
     _try(f"Bedrock {aws.SPEECH_MODEL_ID}", _hello(aws.SPEECH_MODEL_ID))
-    t = _try("Amazon Transcribe (needs Paid plan)",
+    print("  -- optional upgrades (FAIL here is fine) --")
+    geo = {"us": "us", "eu": "eu", "ap": "apac"}.get(aws.REGION[:2], "us")
+    for m in ("amazon.nova-pro-v1:0", f"{geo}.amazon.nova-2-lite-v1:0", "global.amazon.nova-2-lite-v1:0"):
+        _try(f"Bedrock {m}", _hello(m))
+    t = _try("Amazon Transcribe",
              lambda: f"{len(aws.client('transcribe').list_transcription_jobs(MaxResults=1).get('TranscriptionJobSummaries', []))} recent jobs")
     print("\nSpeech will use", "Amazon Transcribe." if t else f"{aws.SPEECH_MODEL_ID} on Bedrock (Transcribe blocked).")
 
