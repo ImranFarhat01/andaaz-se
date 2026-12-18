@@ -33,7 +33,7 @@ flowchart LR
   U[Browser] -->|HTTPS| APIGW[Amazon API Gateway<br/>HTTP API, throttled]
   APIGW --> L[AWS Lambda<br/>Python 3.12, X-Ray]
   L -->|Hindi captions| YT[(YouTube)]
-  L --> P[Parser + unit conversion<br/>plain Python, 86 tests]
+  L --> P[Parser + unit conversion<br/>plain Python, 96 tests]
   P --> DB[(Amazon DynamoDB<br/>recipes)]
   L --> CW[Amazon CloudWatch<br/>JSON logs, alarms, dashboard]
   CW --> SNS[Amazon SNS<br/>e-mail alerts]
@@ -119,7 +119,7 @@ cdk deploy -c alertEmail=you@example.com   # optional: alarm and budget e-mails
 ## Tests
 
 ```bash
-pytest -q                                  # 86 tests: units, parser, method, captions, questions, API, eval
+pytest -q                                  # 96 tests: units, parser, method, captions, questions, API, eval
 pip install -r infra/requirements.txt && python infra/build_lambda.py
 pytest -q infra/tests -c /dev/null         # CDK assertions (IAM, alarms, throttling, S3)
 python -m andaaz.ablation --captions <dir> --json data/eval_summary.json   # ablation table
@@ -174,6 +174,9 @@ python -m andaaz.pipeline clip.mp4 --mode video --reuse
 ```
 
 ## Evaluation
+
+**Generalisation, not just our videos.** On 7,244 written Hindi ingredient lines from Archana's Kitchen that we never tuned on, the parser recognises the ingredient in 98% of lines (was 84%), names the same ingredient as the English translation in 98%, and reads the same number and unit in 95% (was 30%). Half of the 1,206 recipes were used to find missing words; the other half is only scored. Details: [docs/EVALUATION.md](docs/EVALUATION.md#6-generalisation-check-on-13865-written-hindi-ingredient-lines-18-dec).
+
 
 Test set: Hindi YouTube recipe videos whose description lists measured amounts (cups, spoons, grams). Those amounts, converted with standard sizes, are the ground truth. Videos are referenced by link and creator, never stored. Put one label file per clip in `data/labels/<clip>.json` (see `data/labels/_example.json`), then:
 
@@ -268,7 +271,9 @@ The 4 missing amounts in clip 1 (khoya, cashews, almonds, raisins) are never spo
 
 ## Credits
 
-- Unit sizes and densities: see `data/units.json` (`_sources`); densities approximated from USDA FoodData Central.
+- Unit sizes and densities: see `data/units.json` (`_sources`) and `data/lexicon.json` (a source per ingredient). Cup and piece weights from the Indian Nutrient Databank (Jaacks et al., `Units.xlsx`, citing USDA FoodData Central and the *Art & Science of Cooking* and *Basic Food Preparation* manuals) and USDA FoodData Central.
+- Generalisation test data: "6000+ Indian Food Recipes Dataset" (Archana's Kitchen), Mendeley Data, CC BY 4.0. Used only for scoring; not stored in this repository.
+- Ideas, not code, from other public Andaaz Se projects: per-cup weights with a cited source, and reference ranges from published recipes.
 - YouTube captions are fetched with yt-dlp (Unlicense) and used only as a transcript.
 - Third-party libraries: boto3 (Apache 2.0), faster-whisper (MIT) running OpenAI Whisper weights (MIT), pytest (MIT), FFmpeg (LGPL/GPL, used as an external tool).
 

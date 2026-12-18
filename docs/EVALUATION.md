@@ -52,21 +52,21 @@ Scoring is plain code in `andaaz/eval.py` and is itself unit-tested (`tests/test
 
 | Variant | Recall | Precision | Coverage | Median error | Within ±25% |
 | --- | --- | --- | --- | --- | --- |
-| Full parser (what the app runs) | 100% | 83% | 63% | 0% | 92% |
-| − joining words across caption line breaks | 100% | 80% | 53% | 0% | 60% |
-| − skipping alternatives and negations ("या बिना", "नहीं") | 100% | 71% | 63% | 0% | 92% |
-| − taking a later, more specific mention | 100% | 83% | 37% | 0% | 100% |
-| + typical amounts from published recipes | 100% | 83% | 95% | 1% | 61% |
+| Full parser (what the app runs) | 100% | 77% | 63% | 0% | 92% |
+| − joining words across caption line breaks | 100% | 77% | 53% | 0% | 60% |
+| − skipping alternatives and negations | 100% | 62% | 63% | 0% | 92% |
+| − taking a later, more specific mention | 100% | 77% | 37% | 0% | 100% |
+| + typical amounts from published recipes | 100% | 77% | 95% | 1% | 61% |
 
-**Held-out test set (6 clips; clips 6 and 7 guided the 18 Dec fixes, clips 8 and 9 were scored after them)**
+**Videos 4 to 9 (6 clips; after the 18 Dec generalisation work none of them is fully held-out any more, see section 6)**
 
 | Variant | Recall | Precision | Coverage | Median error | Within ±25% |
 | --- | --- | --- | --- | --- | --- |
-| Full parser (what the app runs) | 75% | 74% | 35% | 0% | 64% |
-| − joining words across caption line breaks | 73% | 73% | 27% | 33% | 47% |
-| − skipping alternatives and negations | 75% | 71% | 35% | 0% | 64% |
-| − taking a later, more specific mention | 75% | 74% | 30% | 0% | 67% |
-| + typical amounts from published recipes | 75% | 74% | 38% | 0% | 67% |
+| Full parser (what the app runs) | 92% | 76% | 49% | 0% | 71% |
+| − joining words across caption line breaks | 90% | 72% | 31% | 14% | 59% |
+| − skipping alternatives and negations | 93% | 72% | 49% | 0% | 71% |
+| − taking a later, more specific mention | 92% | 76% | 44% | 0% | 71% |
+| + typical amounts from published recipes | 92% | 76% | 52% | 0% | 73% |
 
 What this shows:
 
@@ -79,9 +79,50 @@ What this shows:
 
 - **Fixed 18 Dec: typical amounts picked the wrong dish.** On held-out clip 6 (til ke laddoo) no til-laddoo range exists, so the app matched "alsi ke laddoo" and scaled from 1 tbsp ghee: it suggested jaggery 22–38 g, while the description says about 210 g. Now a dish must be named by a distinctive word (not just "laddoo"), its main ingredient must be found, ranges scale only from a main ingredient, and only for a normal batch size (0.25× to 4×).
 - **Fixed 18 Dec: grams said next to cups.** Clip 7 says "आधा कप तिल, वजन में 80 ग्राम". A weight stated inside the amount or right after the name (with वजन/लगभग/यानी) now wins over the cup.
-- **One amount for a group.** Clip 9 (plum cake) says "ये सारी चीजें 1/4 कप" for several dried fruits at once; the parser can't give each fruit that amount yet.
-- **Bakery and imported ingredients** (tutti frutti, cranberries, blueberries, brown sugar, vanilla essence, orange juice) are not in the dictionary yet.
+- **Fixed 18 Dec: one amount for a group.** "ये सारी चीजें 1/4 कप", "दोनों आधा आधा कप": the amount now goes to every ingredient named since the last measured one that has no amount of its own.
+- **Fixed 18 Dec: amounts added in parts.** "आधा कप दूध … बाकी का दूध 1/4 कप" is now ¾ cup. Parts are only added when a word says so (बाकी, और लगेगा, extra, दोबारा); saying the same amount twice is not doubled.
 - Nine labelled clips is small. Each new held-out clip moves the numbers by several points.
 - YouTube auto-captions mishear words ("हेल्दी" → "हल्दी"). The app flags these for the user to fix, but scoring uses the raw captions.
 - When a cook says a spoon with no number ("छोटी चम्मच हींग"), the app assumes one and marks it low confidence. Clip 5 shows this is often a ¼ or ½ spoon.
 - Descriptions are written after filming and are sometimes rounder than what was actually added.
+
+## 6. Generalisation check on 13,865 written Hindi ingredient lines (18 Dec)
+
+Nine videos are too few to show the parser generalises, and every fix risks fitting the videos we have seen. So we added a second, much larger check that we never tune on.
+
+**Data.** The "6000+ Indian Food Recipes" dataset (Archana's Kitchen, CC BY 4.0, [Mendeley Data](https://data.mendeley.com/datasets/xsphgmmh7b)) has 1,206 recipes whose ingredient list is written in Hindi, each with a machine English translation. That is 13,865 real Hindi lines written by people ("1/2 छोटा चमच्च जीरा", "2 बड़े चम्मच सफ़ेद उरद दाल"). The CSV is not stored in this repository.
+
+**Split.** Recipes are split in two by a hash of their URL. The **dev** half was used to find missing words and spellings (`--missing` lists the most common unrecognised lines and refuses to run on the test half). The **test** half is only scored.
+
+**Checks**, for lines where the Hindi and English lists line up one to one:
+- *recognised*: the parser found an ingredient in the line;
+- *same as English*: it is the ingredient the English line names (both mapped through our lexicon);
+- *amount*: the same number and unit family (tsp, tbsp, cup, g, kg, ml, l) as the English line.
+
+| Test half (7,244 lines, never inspected) | Recognised | Same as English | Same number and unit |
+| --- | --- | --- | --- |
+| Before (parser as of clip 9) | 83.6% | 96.0% | 30.1% |
+| After | 98.4% | 97.5% | 95.0% |
+
+The dev half moved the same way (83.5% → 99.0%, 34.1% → 95.7%), so the gains are not specific to the lines we looked at.
+
+**What changed, all general rules rather than per-video patches:**
+- **Spelling-proof Hindi.** Ingredient names are compared after folding spelling variants: long and short vowels, chandrabindu and anusvara, nasal clusters (निम्बू = नींबू), ya-glides (इलाइची = इलायची) and the oblique ending (धनिये = धनिया).
+- **Spelling-proof spoons.** Any spelling of chammach or spoon (चम्मच, चमच्च, चमच, स्पून) plus a size word before it, in any gender or number (छोटा, छोटी, छोटे, बड़ा, बड़े, टेबल, टी), becomes tsp or tbsp, also across a caption line break.
+- **Numbers.** "2-1/2" is 2½ and "2-3" is 2.5 (the middle). "आधा आधा कप" is ½ cup each.
+- **Words between amount and name.** Describing words like सफ़ेद, काली, सूखी, साबुत, कटा, ओलिव may sit between the amount and the ingredient.
+- **A larger lexicon.** 223 ingredients and 1,375 names (Hindi, Hinglish, English, and English written in Devanagari). Every new density names its source: cup and piece weights from the Indian Nutrient Databank's `Units.xlsx` (which cites USDA FoodData Central and two Indian cooking manuals), USDA FoodData Central, or "estimate" where no direct source was found. See `data/lexicon.json`.
+- **Optional extras** ("आप चाहें तो काजू मिला सकते हैं") are not listed as ingredients, and a group word ("ड्राई फ्रूट्स") is dropped when its members are named.
+
+**Honest caveats.**
+- These are written lists, not speech. Speech is still judged on the videos.
+- The English side is a machine translation and is parsed by a small rule-based reader, so a few "disagreements" are translation errors.
+- Videos 6 to 9 showed some of the gaps (bakery items, group amounts, amounts in parts), so they are **no longer held-out**. The next held-out number comes from fresh videos, 10 onward.
+
+Run it yourself:
+
+```bash
+python -m andaaz.corpus_eval IndianFoodDataset.csv                 # test half
+python -m andaaz.corpus_eval IndianFoodDataset.csv --split dev --missing 60
+python -m andaaz.corpus_eval IndianFoodDataset.csv --json data/eval_summary.json
+```

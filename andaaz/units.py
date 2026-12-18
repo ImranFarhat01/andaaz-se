@@ -62,6 +62,7 @@ UNIT_WORDS: dict[str, str] = {
     "chutki": "chutki", "chutkee": "chutki", "चुटकी": "chutki", "pinch": "chutki",
     # spoons
     "chammach": "chammach", "chamach": "chammach", "chammich": "chammach", "चम्मच": "chammach", "spoon": "chammach",
+    "_tsp_": "tsp", "_tbsp_": "tbsp",
     "tsp": "tsp", "teaspoon": "tsp", "चाय_का_चम्मच": "tsp", "chai_ka_chammach": "tsp",
     "tbsp": "tbsp", "tablespoon": "tbsp", "टेबल_स्पून": "tbsp", "टेबलस्पून": "tbsp", "table_spoon": "tbsp",
     "टी_स्पून": "tsp", "टीस्पून": "tsp", "tea_spoon": "tsp", "स्पून": "chammach", "bada_chammach": "tbsp", "बड़ा_चम्मच": "tbsp", "बडा_चम्मच": "tbsp",
@@ -105,11 +106,62 @@ class Measure:
         return asdict(self)
 
 
-def _tokens(phrase: str) -> list[str]:
+_DEVA_MARKS = re.compile("[\u093e-\u094d\u0901-\u0903\u0962\u0963]")   # vowel signs, virama, anusvara, chandrabindu
+SMALL = {"छोटा", "छोटी", "छोटे", "chhota", "chota", "chhoti", "choti", "chhote", "chote", "small", "tea", "टी", "चाय"}
+BIG = {"बडा", "बडी", "बडे", "bada", "badi", "bade", "bara", "bari", "big", "large", "table", "टेबल"}
+_JOIN = {"का", "की", "के", "ka", "ki", "ke", "wala", "wali", "वाला", "वाली", "वाले"}
+
+
+def _skeleton(tok: str) -> str:
+    """Consonant skeleton with doubled letters collapsed: चम्मच, चमच्च, चमच -> चमच; chammach, chamach -> chmch."""
+    t = _DEVA_MARKS.sub("", tok)
+    t = re.sub(r"[aeiou]", "", t) if t.isascii() else t
+    return re.sub(r"(.)\1+", r"\1", t)
+
+
+_SPOON_SKELETONS = {"चमच", "चमछ", "चमचा", "chmch", "chmc", "spn", "सपन", "सपुन"}
+
+
+def _canon_units(toks: list[str], times: list[float] | None = None) -> list[str]:
+    """Spelling-proof spoons: any spelling of chammach / spoon, with an optional size word before it
+    ("1 बड़े चमच्च", "2 छोटी चम्मच", "1 टेबल स्पून") -> one unit token. With `times`, keeps them aligned
+    (edited in place) so speech timestamps survive."""
+    out: list[str] = []
+    out_t: list[float] = []
+    for k, t in enumerate(toks):
+        tt = times[k] if times is not None else 0.0
+        sk = _skeleton(t)
+        is_spoon = sk in _SPOON_SKELETONS or t in ("स्पून", "spoon", "spoons", "चम्मचें", "चम्मचों")
+        if is_spoon:
+            j = len(out) - 1
+            while j >= 0 and out[j] in _JOIN:
+                j -= 1
+            if j >= 0 and out[j] in SMALL | BIG:
+                size = "tsp" if out[j] in SMALL else "tbsp"
+                tt = out_t[j]
+                del out[j:], out_t[j:]
+                out.append("_tsp_" if size == "tsp" else "_tbsp_")
+                out_t.append(tt)
+                continue
+            out.append("चम्मच")
+            out_t.append(tt)
+            continue
+        out.append(t)
+        out_t.append(tt)
+    if times is not None:
+        times[:] = out_t
+    return out
+
+
+def _tokens(phrase: str, canon: bool = True) -> list[str]:
     s = unicodedata.normalize("NFC", phrase).lower().translate(DEVANAGARI_DIGITS)
     s = s.replace("\u093c", "")  # nukta
     for k, v in UNICODE_FRACTIONS.items():
         s = s.replace(k, f" {v} ")
+    s = re.sub(r"(\d+)\s*-\s*(\d+)\s*/\s*(\d+)", r"\1+\2/\3", s)    # "2-1/2 कप" -> 2.5 cups
+    s = re.sub(r"(\d+)\s*/\s*(\d+)", r"\1/\2", s)                      # "1 / 2" -> "1/2"
+    s = re.sub(r"(?<![\d/+])(\d+(?:\.\d+)?)\s*(?:-|से|to|या|or)\s*(\d+(?:\.\d+)?)(?![\d/])",
+               lambda m: f"{m.group(1)}~{m.group(2)}", s)                  # "2-3 मिर्च" -> range
     # glue multi-word units so they become one token
     for multi in ("chai ka chammach", "चाय का चम्मच", "bada chammach", "बड़ा चम्मच", "बडा चम्मच",
                   "chhota chammach", "chota chammach", "छोटा चम्मच",
@@ -120,7 +172,7 @@ def _tokens(phrase: str) -> list[str]:
     s = s.replace("½", " 0.5 ")
     s = re.sub(r"(?<!\d)\.|\.(?!\d)", " ", s)          # keep decimal points: "1.5 tsp"
     s = re.sub(r"[,;:!?()\"'।]", " ", s)
-    return s.split()
+    return _canon_units(s.split()) if canon else s.split()
 
 
 _VAGUE_NORM = {" ".join(_tokens(v)) for v in VAGUE}
@@ -129,6 +181,13 @@ _VAGUE_NORM = {" ".join(_tokens(v)) for v in VAGUE}
 def _parse_number(tok: str) -> float | None:
     if tok in NUMBER_WORDS:
         return float(NUMBER_WORDS[tok])
+    if "+" in tok:                                   # "2+1/2" from "2-1/2"
+        parts = [_parse_number(p) for p in tok.split("+")]
+        return sum(parts) if all(p is not None for p in parts) else None
+    if "~" in tok:                                   # range "2~3": the middle
+        a, _, b = tok.partition("~")
+        lo, hi = _parse_number(a), _parse_number(b)
+        return (lo + hi) / 2 if lo is not None and hi is not None and lo < hi else None
     try:
         return float(Fraction(tok)) if "/" in tok else float(tok)
     except (ValueError, ZeroDivisionError):
@@ -141,7 +200,11 @@ def parse_quantity(phrase: str) -> tuple[float | None, str | None]:
     qty: float | None = None
     unit: str | None = None
     adjust = 0.0
+    prev = None
     for t in toks:
+        if t == prev and _parse_number(t) is not None:     # "आधा आधा कप" = half a cup (each)
+            continue
+        prev = t
         if t in SAWA:
             adjust = 0.25
             continue
@@ -186,6 +249,14 @@ def convert_measure(phrase: str, ingredient: str | Ingredient | None,
     parse wins when it finds something.
     """
     units = units or _UNITS
+    if phrase and " + " in phrase:      # an amount added in parts: "आधा कप + 1/4 कप"
+        parts = [convert_measure(p, ingredient, units=units) for p in phrase.split(" + ")]
+        if all(m.grams is not None for m in parts):
+            first = parts[0]
+            return Measure(phrase, first.ingredient, sum(m.quantity or 0 for m in parts) if len({m.unit for m in parts}) == 1
+                           else None, first.unit if len({m.unit for m in parts}) == 1 else None,
+                           _round(sum(m.grams for m in parts)), first.out_unit, first.method + "+parts")
+        phrase = phrase.split(" + ")[0]
     ing = ingredient if isinstance(ingredient, Ingredient) else lookup_ingredient(ingredient or "")
     key = ing.key if ing else None
     out_unit = "ml" if (ing and ing.liquid) else "g"

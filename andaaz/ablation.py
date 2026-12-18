@@ -103,6 +103,10 @@ def main() -> None:
             out["variants"][name][split] = {k: s[k] for k in keys} | {"clips": s["clips"]}
             print(f"{desc[:64]:<64} {split:<7} " + " ".join(f"{s[k] if s[k] is not None else '-':>9}" for k in keys))
     if a.json:
+        if a.json.exists():                       # keep the written-recipe check from andaaz.corpus_eval
+            old = json.loads(a.json.read_text(encoding="utf-8"))
+            if "corpus" in old:
+                out["corpus"] = old["corpus"]
         a.json.write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
         print(f"saved {a.json}")
 

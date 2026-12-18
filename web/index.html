@@ -748,6 +748,11 @@ function drawHow() {
   el.innerHTML = `<div class="bigstats"><div><b>${Math.round(t.recall_pct)}%</b><span>ingredients found (held-out)</span></div><div><b>${Math.round(t.within_25pct)}%</b><span>amounts within ±25%</span></div>
     <div><b>${(accuracy.clips?.test || []).length}</b><span>held-out videos, never tuned on</span></div><div><b>${(accuracy.clips?.tuning || []).length}</b><span>tuning videos</span></div></div>
     ${table("test")}${table("tuning")}
+    ${accuracy.corpus?.test ? `<h3 style="margin:22px 0 6px;font-size:16px">On ${Number(accuracy.corpus.test.lines).toLocaleString()} written Hindi ingredient lines we never tuned on</h3>
+    <p class="note" style="margin-top:0">${esc(accuracy.corpus.source)}. Half the recipes were used to find missing words; this is the other half, scored against each line's English translation.</p>
+    <div class="bigstats"><div><b>${Math.round(accuracy.corpus.test.found_pct)}%</b><span>lines where an ingredient was recognised</span></div>
+    <div><b>${Math.round(accuracy.corpus.test.same_as_english_pct)}%</b><span>same ingredient as the English line</span></div>
+    <div><b>${Math.round(accuracy.corpus.test.amount_match_pct)}%</b><span>same number and unit as the English line</span></div></div>` : ""}
     <p class="note">Each row switches one part of the parser off (−) or adds one (+), to show what it contributes. Ground truth is the measured amounts in each video's description. Full method: <a href="https://github.com/ImranFarhat01/andaaz-se/blob/main/docs/EVALUATION.md" target="_blank" rel="noopener" style="color:var(--link)">EVALUATION.md</a>.</p>`;
 }
 function drawMore() {

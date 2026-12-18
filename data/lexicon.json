@@ -1,0 +1,2150 @@
+{
+ "_note": "Ingredients added on 18 Dec 2026 for broad coverage. Names come from the most common unrecognised lines in the DEV half of the Archana's Kitchen Hindi recipes (the TEST half is only scored) plus common cooking-video vocabulary. Each density says where it comes from; 'estimate' means no direct source was found.",
+ "ingredients": [
+  {
+   "key": "brinjal",
+   "en": "brinjal",
+   "hi": "बैंगन",
+   "density": 0.34,
+   "density_source": "USDA FoodData Central household measure (eggplant, 1 cup cubes 82 g)",
+   "aliases": [
+    "baingan",
+    "baigan",
+    "eggplant",
+    "aubergine",
+    "बैगन",
+    "भंटा"
+   ],
+   "piece_g": 250,
+   "liquid": false
+  },
+  {
+   "key": "green_beans",
+   "en": "green beans",
+   "hi": "हरी फली",
+   "density": 0.42,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (green beans 1 cup 100 g)",
+   "aliases": [
+    "french beans",
+    "beans",
+    "फ्रेंच बीन्स",
+    "बीन्स",
+    "हरा बीन्स",
+    "फलियां",
+    "फलिया",
+    "phaliyan"
+   ],
+   "piece_g": 6,
+   "liquid": false
+  },
+  {
+   "key": "mushroom",
+   "en": "mushroom",
+   "hi": "मशरूम",
+   "density": 0.29,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (mushrooms 1 cup 70 g)",
+   "aliases": [
+    "mushrooms",
+    "मशरुम",
+    "बटन मशरूम",
+    "button mushroom",
+    "khumbi",
+    "खुम्बी"
+   ],
+   "piece_g": 40,
+   "liquid": false
+  },
+  {
+   "key": "raw_mango",
+   "en": "raw mango",
+   "hi": "कच्चा आम",
+   "density": 0.69,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (mango 1 cup 165 g)",
+   "aliases": [
+    "kaccha aam",
+    "kairi",
+    "कैरी",
+    "केरी",
+    "green mango"
+   ],
+   "piece_g": 200,
+   "liquid": false
+  },
+  {
+   "key": "mango",
+   "en": "mango",
+   "hi": "आम",
+   "density": 0.69,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (mango 1 cup 165 g; 1 medium 200 g)",
+   "aliases": [
+    "aam",
+    "mangoes"
+   ],
+   "piece_g": 200,
+   "liquid": false
+  },
+  {
+   "key": "sweet_corn",
+   "en": "sweet corn",
+   "hi": "स्वीट कॉर्न",
+   "density": 0.6,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (sweet corn 1 cup 145 g)",
+   "aliases": [
+    "corn",
+    "makai",
+    "मकई",
+    "भुट्टा",
+    "bhutta",
+    "कॉर्न",
+    "बेबी कॉर्न",
+    "baby corn",
+    "मक्का दाने"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "okra",
+   "en": "okra",
+   "hi": "भिंडी",
+   "density": 0.42,
+   "density_source": "USDA FoodData Central household measure (okra 1 cup 100 g)",
+   "aliases": [
+    "bhindi",
+    "lady finger",
+    "ladies finger",
+    "भिन्डी"
+   ],
+   "piece_g": 12,
+   "liquid": false
+  },
+  {
+   "key": "pumpkin",
+   "en": "pumpkin",
+   "hi": "कद्दू",
+   "density": 0.48,
+   "density_source": "USDA FoodData Central household measure (pumpkin 1 cup cubes 116 g)",
+   "aliases": [
+    "kaddu",
+    "sitaphal",
+    "सीताफल",
+    "काशीफल"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "cucumber",
+   "en": "cucumber",
+   "hi": "खीरा",
+   "density": 0.5,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (cucumber 1 cup 120 g; 1 medium 150 g)",
+   "aliases": [
+    "kheera",
+    "khira",
+    "ककड़ी",
+    "kakdi",
+    "ककडी"
+   ],
+   "piece_g": 150,
+   "liquid": false
+  },
+  {
+   "key": "bitter_gourd",
+   "en": "bitter gourd",
+   "hi": "करेला",
+   "density": 0.39,
+   "density_source": "USDA FoodData Central household measure (balsam pear 1 cup 94 g)",
+   "aliases": [
+    "karela",
+    "करेले"
+   ],
+   "piece_g": 100,
+   "liquid": false
+  },
+  {
+   "key": "parwal",
+   "en": "pointed gourd",
+   "hi": "परवल",
+   "density": 0.45,
+   "density_source": "estimate from a similar item (no direct source found) (gourds 0.4-0.5 g/ml)",
+   "aliases": [
+    "parval",
+    "parwal"
+   ],
+   "piece_g": 30,
+   "liquid": false
+  },
+  {
+   "key": "yam",
+   "en": "elephant foot yam",
+   "hi": "सूरन",
+   "density": 0.63,
+   "density_source": "USDA FoodData Central household measure (yam 1 cup 150 g)",
+   "aliases": [
+    "suran",
+    "सुरन",
+    "जिमीकंद",
+    "jimikand",
+    "elephant yam",
+    "एलीफैंट येम",
+    "रतालू",
+    "ratalu"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "raw_banana",
+   "en": "raw banana",
+   "hi": "कच्चा केला",
+   "density": 0.62,
+   "density_source": "USDA FoodData Central household measure (plantain 1 cup 148 g)",
+   "aliases": [
+    "kaccha kela",
+    "plantain"
+   ],
+   "piece_g": 150,
+   "liquid": false
+  },
+  {
+   "key": "banana",
+   "en": "banana",
+   "hi": "केला",
+   "density": 0.63,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (banana 1 medium 100 g)",
+   "aliases": [
+    "kela",
+    "bananas",
+    "केले"
+   ],
+   "piece_g": 100,
+   "liquid": false
+  },
+  {
+   "key": "broccoli",
+   "en": "broccoli",
+   "hi": "ब्रोकली",
+   "density": 0.38,
+   "density_source": "USDA FoodData Central household measure (broccoli 1 cup 91 g)",
+   "aliases": [
+    "brocolli",
+    "ब्रोकोली"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "chayote",
+   "en": "chayote (chow chow)",
+   "hi": "चाउ चाउ",
+   "density": 0.55,
+   "density_source": "USDA FoodData Central household measure (chayote 1 cup 132 g)",
+   "aliases": [
+    "chow chow",
+    "चौ चौ",
+    "squash"
+   ],
+   "piece_g": 200,
+   "liquid": false
+  },
+  {
+   "key": "cabbage",
+   "en": "cabbage",
+   "hi": "पत्ता गोभी",
+   "density": 0.37,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (cabbage chopped 1 cup 89 g)",
+   "aliases": [
+    "patta gobhi",
+    "band gobhi",
+    "बंद गोभी",
+    "पत्तागोभी",
+    "cabbage"
+   ],
+   "piece_g": 400,
+   "liquid": false
+  },
+  {
+   "key": "drumstick",
+   "en": "drumstick (moringa pods)",
+   "hi": "सहजन",
+   "density": 0.4,
+   "density_source": "estimate from a similar item (no direct source found); piece weight INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (1 drumstick 70 g)",
+   "aliases": [
+    "drumsticks",
+    "ड्रमस्टिक",
+    "सहजन की फली",
+    "moringa",
+    "मोरिंगा",
+    "sahjan"
+   ],
+   "piece_g": 70,
+   "liquid": false
+  },
+  {
+   "key": "arbi",
+   "en": "taro root",
+   "hi": "अरबी",
+   "density": 0.43,
+   "density_source": "USDA FoodData Central household measure (taro 1 cup 104 g)",
+   "aliases": [
+    "arbi",
+    "taro",
+    "colocasia",
+    "घुइयां"
+   ],
+   "piece_g": 40,
+   "liquid": false
+  },
+  {
+   "key": "ridge_gourd",
+   "en": "ridge gourd",
+   "hi": "तुरई",
+   "density": 0.45,
+   "density_source": "estimate from a similar item (no direct source found) (gourds 0.4-0.5 g/ml)",
+   "aliases": [
+    "turai",
+    "tori",
+    "तोरी",
+    "तोरई",
+    "snake gourd",
+    "स्नेक गॉर्ड",
+    "चिचिंडा"
+   ],
+   "piece_g": 200,
+   "liquid": false
+  },
+  {
+   "key": "tindora",
+   "en": "ivy gourd",
+   "hi": "टिंडोरा",
+   "density": 0.45,
+   "density_source": "estimate from a similar item (no direct source found) (gourds 0.4-0.5 g/ml)",
+   "aliases": [
+    "tindora",
+    "kundru",
+    "कुंदरू",
+    "tondli",
+    "टिन्डोरा"
+   ],
+   "piece_g": 15,
+   "liquid": false
+  },
+  {
+   "key": "guar",
+   "en": "cluster beans",
+   "hi": "गवार फली",
+   "density": 0.42,
+   "density_source": "estimate from a similar item (no direct source found) (like green beans)",
+   "aliases": [
+    "guar",
+    "gawar",
+    "gavar",
+    "ग्वार फली",
+    "गवार"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "zucchini",
+   "en": "zucchini",
+   "hi": "ज़ुकिनी",
+   "density": 0.52,
+   "density_source": "USDA FoodData Central household measure (zucchini 1 cup 124 g)",
+   "aliases": [
+    "zucchini",
+    "जुकिनी"
+   ],
+   "piece_g": 200,
+   "liquid": false
+  },
+  {
+   "key": "celery",
+   "en": "celery",
+   "hi": "सेलरी",
+   "density": 0.42,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (celery 1 cup 101 g)",
+   "aliases": [
+    "celery"
+   ],
+   "piece_g": 40,
+   "liquid": false
+  },
+  {
+   "key": "spring_onion",
+   "en": "spring onion",
+   "hi": "हरा प्याज",
+   "density": 0.42,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (spring onions 1 cup 100 g; 1 no 30 g)",
+   "aliases": [
+    "hara pyaz",
+    "spring onions",
+    "scallion",
+    "स्प्रिंग ओनियन",
+    "प्याज के पत्ते"
+   ],
+   "piece_g": 30,
+   "liquid": false
+  },
+  {
+   "key": "apple",
+   "en": "apple",
+   "hi": "सेब",
+   "density": 0.5,
+   "density_source": "USDA FoodData Central household measure (apple chopped 1 cup 125 g); piece INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (80 g)",
+   "aliases": [
+    "seb",
+    "apples",
+    "एप्पल"
+   ],
+   "piece_g": 80,
+   "liquid": false
+  },
+  {
+   "key": "pomegranate",
+   "en": "pomegranate",
+   "hi": "अनार",
+   "density": 0.73,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (pomegranate 0.5 cup 87 g)",
+   "aliases": [
+    "anar",
+    "pomegranate seeds",
+    "अनार के दाने"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "orange",
+   "en": "orange",
+   "hi": "संतरा",
+   "density": 0.75,
+   "density_source": "USDA FoodData Central household measure (orange sections 1 cup 180 g); piece INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (85 g)",
+   "aliases": [
+    "santra",
+    "oranges",
+    "ऑरेंज",
+    "संतरे"
+   ],
+   "piece_g": 85,
+   "liquid": false
+  },
+  {
+   "key": "avocado",
+   "en": "avocado",
+   "hi": "एवोकाडो",
+   "density": 0.62,
+   "density_source": "USDA FoodData Central household measure (avocado cubes 1 cup 150 g)",
+   "aliases": [
+    "avocado",
+    "ऐवोकाडो"
+   ],
+   "piece_g": 170,
+   "liquid": false
+  },
+  {
+   "key": "pineapple",
+   "en": "pineapple",
+   "hi": "अनानास",
+   "density": 0.69,
+   "density_source": "USDA FoodData Central household measure (pineapple chunks 1 cup 165 g); slice INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (50 g)",
+   "aliases": [
+    "ananas",
+    "पाइनएप्पल"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "strawberry",
+   "en": "strawberries",
+   "hi": "स्ट्रॉबेरी",
+   "density": 0.63,
+   "density_source": "USDA FoodData Central household measure (strawberries 1 cup 152 g)",
+   "aliases": [
+    "strawberry",
+    "स्ट्राबेरी"
+   ],
+   "piece_g": 12,
+   "liquid": false
+  },
+  {
+   "key": "amla",
+   "en": "Indian gooseberry",
+   "hi": "आंवला",
+   "density": 0.6,
+   "density_source": "estimate from a similar item (no direct source found)",
+   "aliases": [
+    "amla",
+    "awla",
+    "आमला",
+    "आँवला"
+   ],
+   "piece_g": 8,
+   "liquid": false
+  },
+  {
+   "key": "fresh_coconut",
+   "en": "fresh coconut",
+   "hi": "कसा हुआ नारियल",
+   "density": 0.33,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (coconut meat 1 cup 80 g)",
+   "aliases": [
+    "grated coconut",
+    "fresh coconut",
+    "ताजा नारियल",
+    "nariyal ka burada"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "watermelon",
+   "en": "watermelon",
+   "hi": "तरबूज",
+   "density": 0.63,
+   "density_source": "USDA FoodData Central household measure (watermelon 1 cup 152 g)",
+   "aliases": [
+    "tarbooz",
+    "तरबूज़"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "dried_figs",
+   "en": "dried figs",
+   "hi": "अंजीर",
+   "density": 0.62,
+   "density_source": "USDA FoodData Central household measure (dried figs 1 cup 149 g)",
+   "aliases": [
+    "anjeer",
+    "anjir",
+    "figs",
+    "fig",
+    "फिग्स",
+    "अंजीर"
+   ],
+   "piece_g": 8,
+   "liquid": false
+  },
+  {
+   "key": "dried_apricots",
+   "en": "dried apricots",
+   "hi": "खुबानी",
+   "density": 0.54,
+   "density_source": "USDA FoodData Central household measure (dried apricots 1 cup 130 g)",
+   "aliases": [
+    "khubani",
+    "apricot",
+    "apricots",
+    "एप्रिकॉट",
+    "जरदालू"
+   ],
+   "piece_g": 8,
+   "liquid": false
+  },
+  {
+   "key": "cranberries",
+   "en": "dried cranberries",
+   "hi": "क्रैनबेरी",
+   "density": 0.5,
+   "density_source": "USDA FoodData Central household measure (sweetened dried cranberries 1/3 cup 40 g)",
+   "aliases": [
+    "cranberry",
+    "cranberries",
+    "क्रेनबेरी",
+    "क्रैनबेरीज"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "blueberries",
+   "en": "blueberries",
+   "hi": "ब्लूबेरी",
+   "density": 0.62,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (blueberries 1 cup 148 g)",
+   "aliases": [
+    "blueberry",
+    "ब्लूबेरीज",
+    "ब्लू बेरी"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "tutti_frutti",
+   "en": "tutti frutti",
+   "hi": "टूटी फ्रूटी",
+   "density": 0.6,
+   "density_source": "estimate from a similar item (no direct source found) (candied fruit)",
+   "aliases": [
+    "tutti frutti",
+    "tutti fruity",
+    "टुटी फ्रूटी",
+    "टूटी फ्रूटी",
+    "टूटी फ़्रूटी"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "black_raisins",
+   "en": "black raisins",
+   "hi": "काली किशमिश",
+   "density": 0.6,
+   "density_source": "same as raisins",
+   "aliases": [
+    "kali kishmish",
+    "munakka",
+    "मुनक्का"
+   ],
+   "piece_g": 0.5,
+   "liquid": false
+  },
+  {
+   "key": "kala_chana",
+   "en": "black chickpeas",
+   "hi": "काला चना",
+   "density": 0.83,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (chickpeas 1 cup 200 g)",
+   "aliases": [
+    "kala chana",
+    "black chana",
+    "काले चने",
+    "black gram"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "green_moong",
+   "en": "whole green gram",
+   "hi": "हरी मूंग",
+   "density": 0.73,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (green gram 1 cup 175 g)",
+   "aliases": [
+    "sabut moong",
+    "whole moong",
+    "green gram",
+    "हरा मूंग",
+    "अंकुरित मूंग",
+    "sprouted moong",
+    "moong sprouts"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "hara_chana",
+   "en": "green chickpeas",
+   "hi": "हरा चना",
+   "density": 0.6,
+   "density_source": "estimate from a similar item (no direct source found) (like peas)",
+   "aliases": [
+    "hare chane",
+    "hara chana",
+    "हरे चने"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "lobia",
+   "en": "black-eyed beans",
+   "hi": "लोबिया",
+   "density": 0.7,
+   "density_source": "USDA FoodData Central household measure (cowpeas 1 cup 167 g)",
+   "aliases": [
+    "lobia",
+    "chawli",
+    "चवली",
+    "black eyed beans",
+    "rongi"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "moth",
+   "en": "moth beans",
+   "hi": "मोठ",
+   "density": 0.8,
+   "density_source": "estimate from a similar item (no direct source found) (like other whole pulses)",
+   "aliases": [
+    "moth",
+    "matki",
+    "मटकी",
+    "moth beans",
+    "मोठ बीन्स"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "horse_gram",
+   "en": "horse gram",
+   "hi": "कुलथी",
+   "density": 0.8,
+   "density_source": "estimate from a similar item (no direct source found) (like other whole pulses)",
+   "aliases": [
+    "kulthi",
+    "kulith",
+    "कुलीथ",
+    "horse gram",
+    "कुलथ"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "soya_chunks",
+   "en": "soya chunks",
+   "hi": "सोया चंक्स",
+   "density": 0.4,
+   "density_source": "USDA FoodData Central household measure (textured vegetable protein 1 cup 96 g)",
+   "aliases": [
+    "soya chunks",
+    "soya badi",
+    "सोया बड़ी",
+    "nutrela",
+    "न्यूट्रेला"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "millet",
+   "en": "millet (foxtail, kodo, little)",
+   "hi": "मिलेट",
+   "density": 0.83,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (millet 1 cup 200 g)",
+   "aliases": [
+    "foxtail millet",
+    "kodo millet",
+    "little millet",
+    "फॉक्सटेल मिलेट",
+    "कोडो मिलेट",
+    "कंगनी",
+    "kangni",
+    "samai",
+    "सामा",
+    "sama ke chawal"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "quinoa",
+   "en": "quinoa",
+   "hi": "किनुआ",
+   "density": 0.71,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (quinoa 1 cup 170 g)",
+   "aliases": [
+    "quinoa",
+    "क्विनोआ",
+    "किनोवा"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "puffed_rice",
+   "en": "puffed rice",
+   "hi": "मुरमुरा",
+   "density": 0.125,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (puffed rice 1 cup 30 g)",
+   "aliases": [
+    "murmura",
+    "kurmura",
+    "मुरमुरे",
+    "laiya",
+    "लइया",
+    "puffed rice"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "pasta",
+   "en": "pasta",
+   "hi": "पास्ता",
+   "density": 0.44,
+   "density_source": "USDA FoodData Central household measure (macaroni dry 1 cup 105 g)",
+   "aliases": [
+    "pasta",
+    "macaroni",
+    "मैकरोनी",
+    "penne",
+    "पेन्ने",
+    "spaghetti"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "noodles",
+   "en": "noodles",
+   "hi": "नूडल्स",
+   "density": 0.35,
+   "density_source": "estimate from a similar item (no direct source found)",
+   "aliases": [
+    "noodles",
+    "hakka noodles",
+    "हक्का नूडल्स",
+    "rice noodles",
+    "राइस नूडल्स",
+    "चाउमीन"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "bread",
+   "en": "bread",
+   "hi": "ब्रेड",
+   "density": 0.17,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (bread 1 cup 40 g; 1 slice 30 g)",
+   "aliases": [
+    "bread",
+    "pav",
+    "पाव",
+    "bread slice",
+    "ब्रेड स्लाइस",
+    "ब्राउन ब्रेड",
+    "double roti",
+    "डबल रोटी"
+   ],
+   "piece_g": 30,
+   "liquid": false
+  },
+  {
+   "key": "bread_crumbs",
+   "en": "bread crumbs",
+   "hi": "ब्रेड क्रम्ब्स",
+   "density": 0.45,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (bread crumbs 1 cup 108 g)",
+   "aliases": [
+    "bread crumbs",
+    "breadcrumbs",
+    "ब्रेड का चूरा"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "rice_flour",
+   "en": "rice flour",
+   "hi": "चावल का आटा",
+   "density": 0.5,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (rice flour 1 cup 120 g)",
+   "aliases": [
+    "chawal ka atta",
+    "rice flour",
+    "राइस फ्लोर"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "wheat_bran",
+   "en": "oats bran / wheat germ",
+   "hi": "वीट जर्म",
+   "density": 0.3,
+   "density_source": "estimate from a similar item (no direct source found)",
+   "aliases": [
+    "wheat germ",
+    "wheat bran",
+    "चोकर",
+    "chokar"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "kalonji",
+   "en": "nigella seeds",
+   "hi": "कलौंजी",
+   "density": 0.55,
+   "density_source": "estimate from a similar item (no direct source found) (whole seeds 0.4-0.6 g/ml)",
+   "aliases": [
+    "kalonji",
+    "nigella",
+    "कलोंजी",
+    "onion seeds",
+    "मंगरैल"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "star_anise",
+   "en": "star anise",
+   "hi": "चक्र फूल",
+   "density": 0.3,
+   "density_source": "estimate from a similar item (no direct source found); piece INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (1 star anise 2 g)",
+   "aliases": [
+    "star anise",
+    "स्टार अनीस",
+    "बादियान",
+    "badiyan",
+    "chakri phool"
+   ],
+   "piece_g": 2,
+   "liquid": false
+  },
+  {
+   "key": "mace",
+   "en": "mace",
+   "hi": "जावित्री",
+   "density": 0.4,
+   "density_source": "estimate from a similar item (no direct source found); piece INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (1 blade 1 g)",
+   "aliases": [
+    "javitri",
+    "mace",
+    "मेस"
+   ],
+   "piece_g": 1,
+   "liquid": false
+  },
+  {
+   "key": "poppy_seeds",
+   "en": "poppy seeds",
+   "hi": "खसखस",
+   "density": 0.56,
+   "density_source": "USDA FoodData Central household measure (poppy seed 1 tsp 2.8 g)",
+   "aliases": [
+    "khus khus",
+    "khaskhas",
+    "खस खस",
+    "खुस खुस",
+    "posto",
+    "पोस्ता"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "melon_seeds",
+   "en": "melon seeds",
+   "hi": "खरबूजे के बीज",
+   "density": 0.5,
+   "density_source": "estimate from a similar item (no direct source found)",
+   "aliases": [
+    "magaz",
+    "मगज",
+    "melon seeds",
+    "कद्दू के बीज",
+    "pumpkin seeds",
+    "तरबूज के बीज"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "kokum",
+   "en": "kokum",
+   "hi": "कोकम",
+   "density": 0.4,
+   "density_source": "estimate from a similar item (no direct source found)",
+   "aliases": [
+    "kokum",
+    "amsul",
+    "आमसूल"
+   ],
+   "piece_g": 3,
+   "liquid": false
+  },
+  {
+   "key": "coriander_seeds",
+   "en": "coriander seeds",
+   "hi": "साबुत धनिया",
+   "density": 0.33,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (coriander seeds 1 cup 80 g)",
+   "aliases": [
+    "sabut dhaniya",
+    "dhaniya beej",
+    "धनिया बीज",
+    "धनिये के बीज",
+    "coriander seeds",
+    "धनिया के बीज"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "dry_red_chilli",
+   "en": "dry red chillies",
+   "hi": "सूखी लाल मिर्च",
+   "density": 0.2,
+   "density_source": "estimate from a similar item (no direct source found); piece INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (1 dry chilli 3.33 g)",
+   "aliases": [
+    "sookhi lal mirch",
+    "sukhi lal mirch",
+    "dry red chilli",
+    "dry red chillies",
+    "साबुत लाल मिर्च",
+    "सूखी मिर्च",
+    "सुखी लाल मिर्च",
+    "सुखी कश्मीरी मिर्च",
+    "whole red chilli",
+    "byadgi"
+   ],
+   "piece_g": 3.33,
+   "liquid": false
+  },
+  {
+   "key": "black_cardamom",
+   "en": "black cardamom",
+   "hi": "बड़ी इलायची",
+   "density": 0.4,
+   "density_source": "estimate from a similar item (no direct source found); piece about 3 g",
+   "aliases": [
+    "badi elaichi",
+    "kali elaichi",
+    "काली इलायची",
+    "black cardamom"
+   ],
+   "piece_g": 3,
+   "liquid": false
+  },
+  {
+   "key": "stone_flower",
+   "en": "stone flower",
+   "hi": "दगड़ फूल",
+   "density": 0.1,
+   "density_source": "estimate from a similar item (no direct source found)",
+   "aliases": [
+    "dagad phool",
+    "stone flower",
+    "स्टोन फ्लॉवर",
+    "पत्थर का फूल",
+    "kalpasi",
+    "कल्पासी"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "anardana",
+   "en": "dried pomegranate seeds",
+   "hi": "अनारदाना",
+   "density": 0.5,
+   "density_source": "estimate from a similar item (no direct source found)",
+   "aliases": [
+    "anardana",
+    "anardana powder",
+    "अनारदाना पाउडर"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "black_salt",
+   "en": "black salt",
+   "hi": "काला नमक",
+   "density": 1.2,
+   "density_source": "same as salt",
+   "aliases": [
+    "kala namak",
+    "black salt",
+    "संचल",
+    "sanchal"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "rock_salt",
+   "en": "rock salt",
+   "hi": "सेंधा नमक",
+   "density": 1.2,
+   "density_source": "same as salt",
+   "aliases": [
+    "sendha namak",
+    "rock salt",
+    "सैंधव नमक",
+    "pink salt"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "sambar_powder",
+   "en": "sambar powder",
+   "hi": "सांबर पाउडर",
+   "density": 0.45,
+   "density_source": "masala powders, same as garam masala",
+   "aliases": [
+    "sambar powder",
+    "sambhar masala",
+    "सांभर मसाला",
+    "सांबर मसाला"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "rasam_powder",
+   "en": "rasam powder",
+   "hi": "रसम पाउडर",
+   "density": 0.45,
+   "density_source": "masala powders, same as garam masala",
+   "aliases": [
+    "rasam powder"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "chana_masala",
+   "en": "chana / chole masala",
+   "hi": "चना मसाला",
+   "density": 0.45,
+   "density_source": "masala powders, same as garam masala",
+   "aliases": [
+    "chana masala",
+    "chole masala",
+    "छोले मसाला",
+    "चना मसाला पाउडर"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "pav_bhaji_masala",
+   "en": "pav bhaji masala",
+   "hi": "पाव भाजी मसाला",
+   "density": 0.45,
+   "density_source": "masala powders, same as garam masala",
+   "aliases": [
+    "pav bhaji masala"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "biryani_masala",
+   "en": "biryani masala",
+   "hi": "बिरयानी मसाला",
+   "density": 0.45,
+   "density_source": "masala powders, same as garam masala",
+   "aliases": [
+    "biryani masala"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "tandoori_masala",
+   "en": "tandoori masala",
+   "hi": "तंदूरी मसाला",
+   "density": 0.45,
+   "density_source": "masala powders, same as garam masala",
+   "aliases": [
+    "tandoori masala"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "kitchen_king",
+   "en": "kitchen king masala",
+   "hi": "किचन किंग मसाला",
+   "density": 0.45,
+   "density_source": "masala powders, same as garam masala",
+   "aliases": [
+    "kitchen king",
+    "सब्जी मसाला",
+    "sabzi masala"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "goda_masala",
+   "en": "goda / malvani masala",
+   "hi": "गोडा मसाला",
+   "density": 0.45,
+   "density_source": "masala powders, same as garam masala",
+   "aliases": [
+    "goda masala",
+    "malvani masala",
+    "मालवानी मसाला",
+    "kala masala"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "panch_phoron",
+   "en": "panch phoron",
+   "hi": "पंच फोरन",
+   "density": 0.5,
+   "density_source": "estimate from a similar item (no direct source found) (whole seed mix)",
+   "aliases": [
+    "panch phoron",
+    "panch phoran",
+    "पंच फोरन मसाला",
+    "पांच फोरन"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "achari_masala",
+   "en": "achari masala",
+   "hi": "अचारी मसाला",
+   "density": 0.45,
+   "density_source": "masala powders, same as garam masala",
+   "aliases": [
+    "achari masala"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "curry_powder",
+   "en": "curry powder",
+   "hi": "करी पाउडर",
+   "density": 0.45,
+   "density_source": "masala powders, same as garam masala",
+   "aliases": [
+    "curry powder"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "chilli_flakes",
+   "en": "red chilli flakes",
+   "hi": "चिली फ्लेक्स",
+   "density": 0.3,
+   "density_source": "estimate from a similar item (no direct source found)",
+   "aliases": [
+    "chilli flakes",
+    "chili flakes",
+    "red chilli flakes",
+    "रेड चिल्ली फ्लेक्स",
+    "रेड चिल्ली फलैक्स",
+    "कुटी लाल मिर्च"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "paprika",
+   "en": "paprika",
+   "hi": "पैपरिका",
+   "density": 0.46,
+   "density_source": "USDA FoodData Central household measure (paprika 1 tsp 2.3 g)",
+   "aliases": [
+    "paprika",
+    "पैपरिका पाउडर",
+    "पेपरिका"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "oregano",
+   "en": "oregano",
+   "hi": "ऑरेगानो",
+   "density": 0.2,
+   "density_source": "USDA FoodData Central household measure (dried oregano 1 tsp 1 g)",
+   "aliases": [
+    "oregano",
+    "ओरेगानो",
+    "mixed herbs",
+    "मिक्स्ड हर्ब्स",
+    "italian seasoning"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "basil",
+   "en": "basil",
+   "hi": "तुलसी",
+   "density": 0.1,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (basil 3 leaves 2 g)",
+   "aliases": [
+    "basil",
+    "tulsi",
+    "बेसिल",
+    "थाई बेसिल"
+   ],
+   "piece_g": 0.7,
+   "liquid": false
+  },
+  {
+   "key": "thyme",
+   "en": "thyme / rosemary",
+   "hi": "थाइम",
+   "density": 0.2,
+   "density_source": "estimate from a similar item (no direct source found) (dried herbs)",
+   "aliases": [
+    "thyme",
+    "rosemary",
+    "रोसमेरी",
+    "रोज़मेरी",
+    "थाइम के पत्ते"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "parsley",
+   "en": "parsley",
+   "hi": "पार्सले",
+   "density": 0.1,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (coriander-like leaves 0.25 cup 4 g)",
+   "aliases": [
+    "parsley",
+    "अजमोद"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "lemongrass",
+   "en": "lemongrass",
+   "hi": "लेमन ग्रास",
+   "density": 0.2,
+   "density_source": "estimate from a similar item (no direct source found)",
+   "aliases": [
+    "lemon grass",
+    "lemongrass",
+    "गंधतृण"
+   ],
+   "piece_g": 5,
+   "liquid": false
+  },
+  {
+   "key": "neem_leaves",
+   "en": "neem leaves",
+   "hi": "नीम के पत्ते",
+   "density": 0.07,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (leaves 0.25 cup 4 g)",
+   "aliases": [
+    "neem",
+    "नीम"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "ginger_garlic_paste",
+   "en": "ginger-garlic paste",
+   "hi": "अदरक लहसुन पेस्ट",
+   "density": 1.0,
+   "density_source": "estimate from a similar item (no direct source found) (wet paste)",
+   "aliases": [
+    "ginger garlic paste",
+    "adrak lahsun paste",
+    "अदरक लहसुन का पेस्ट"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "soy_sauce",
+   "en": "soy sauce",
+   "hi": "सोया सॉस",
+   "density": 1.15,
+   "density_source": "USDA FoodData Central household measure (soy sauce 1 tbsp 16 g)",
+   "aliases": [
+    "soy sauce",
+    "soya sauce",
+    "सोयाा सॉस"
+   ],
+   "piece_g": null,
+   "liquid": true
+  },
+  {
+   "key": "vinegar",
+   "en": "vinegar",
+   "hi": "सिरका",
+   "density": 1.0,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (vinegar 1 cup 238 g)",
+   "aliases": [
+    "vinegar",
+    "sirka",
+    "विनेगर",
+    "बालसामिक सिरका",
+    "balsamic vinegar"
+   ],
+   "piece_g": null,
+   "liquid": true
+  },
+  {
+   "key": "tomato_ketchup",
+   "en": "tomato ketchup / sauce",
+   "hi": "टोमैटो सॉस",
+   "density": 1.1,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (tomato sauce 1 cup 245 g)",
+   "aliases": [
+    "tomato ketchup",
+    "ketchup",
+    "tomato sauce",
+    "केचप",
+    "टोमेटो सॉस",
+    "टोमेटो केचप"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "chilli_sauce",
+   "en": "chilli sauce",
+   "hi": "चिली सॉस",
+   "density": 1.1,
+   "density_source": "estimate from a similar item (no direct source found) (like ketchup)",
+   "aliases": [
+    "chilli sauce",
+    "red chilli sauce",
+    "green chilli sauce",
+    "रेड चिल्ली सॉस",
+    "ग्रीन चिल्ली सॉस",
+    "sriracha",
+    "श्रीराचा सॉस",
+    "hot sauce"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "fish_sauce",
+   "en": "fish sauce",
+   "hi": "फिश सॉस",
+   "density": 1.2,
+   "density_source": "estimate from a similar item (no direct source found)",
+   "aliases": [
+    "fish sauce"
+   ],
+   "piece_g": null,
+   "liquid": true
+  },
+  {
+   "key": "green_chutney",
+   "en": "green chutney",
+   "hi": "हरी चटनी",
+   "density": 1.0,
+   "density_source": "estimate from a similar item (no direct source found) (wet paste)",
+   "aliases": [
+    "green chutney",
+    "hari chutney",
+    "dhaniya chutney"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "pickle",
+   "en": "pickle",
+   "hi": "अचार",
+   "density": 0.65,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (pickles 1 cup 155 g)",
+   "aliases": [
+    "achar",
+    "achaar",
+    "pickle"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "coconut_milk",
+   "en": "coconut milk",
+   "hi": "नारियल का दूध",
+   "density": 1.0,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (coconut milk 1 cup 244 g)",
+   "aliases": [
+    "coconut milk",
+    "nariyal ka doodh",
+    "नारियल दूध"
+   ],
+   "piece_g": null,
+   "liquid": true
+  },
+  {
+   "key": "stock",
+   "en": "stock / broth",
+   "hi": "स्टॉक",
+   "density": 1.0,
+   "density_source": "water",
+   "aliases": [
+    "vegetable stock",
+    "chicken stock",
+    "stock",
+    "वेजिटेबल स्टॉक",
+    "चिकन स्टॉक",
+    "broth"
+   ],
+   "piece_g": null,
+   "liquid": true
+  },
+  {
+   "key": "orange_juice",
+   "en": "orange juice",
+   "hi": "संतरे का रस",
+   "density": 1.04,
+   "density_source": "USDA FoodData Central household measure (orange juice 1 cup 248 g)",
+   "aliases": [
+    "orange juice",
+    "santre ka ras",
+    "ऑरेंज जूस",
+    "संतरे का जूस"
+   ],
+   "piece_g": null,
+   "liquid": true
+  },
+  {
+   "key": "vanilla",
+   "en": "vanilla essence",
+   "hi": "वनीला एसेंस",
+   "density": 0.9,
+   "density_source": "estimate from a similar item (no direct source found) (alcohol-based extract)",
+   "aliases": [
+    "vanilla",
+    "vanilla essence",
+    "vanilla extract",
+    "वनीला",
+    "वैनिला",
+    "वनिला एसेंस",
+    "वनीला एक्सट्रेक्ट",
+    "वैनिला एसेंस"
+   ],
+   "piece_g": null,
+   "liquid": true
+  },
+  {
+   "key": "rose_water",
+   "en": "rose water",
+   "hi": "गुलाब जल",
+   "density": 1.0,
+   "density_source": "water",
+   "aliases": [
+    "rose water",
+    "gulab jal",
+    "केवड़ा जल",
+    "kewra"
+   ],
+   "piece_g": null,
+   "liquid": true
+  },
+  {
+   "key": "buttermilk",
+   "en": "buttermilk",
+   "hi": "छाछ",
+   "density": 1.0,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (buttermilk 1 cup 245 g)",
+   "aliases": [
+    "chaas",
+    "chhachh",
+    "छास",
+    "mattha",
+    "मट्ठा",
+    "buttermilk"
+   ],
+   "piece_g": null,
+   "liquid": true
+  },
+  {
+   "key": "hung_curd",
+   "en": "hung curd",
+   "hi": "हंग कर्ड",
+   "density": 1.0,
+   "density_source": "estimate from a similar item (no direct source found)",
+   "aliases": [
+    "hung curd",
+    "greek yogurt",
+    "हंग दही",
+    "टंगा दही"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "cheese",
+   "en": "cheese",
+   "hi": "चीज़ (cheese)",
+   "density": 0.55,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (cheese 1 cup 132 g; 1 slice 30 g)",
+   "aliases": [
+    "cheese",
+    "mozzarella",
+    "मोज़रेला चीज़",
+    "मोजरेला",
+    "चेडार",
+    "cheddar",
+    "processed cheese",
+    "cheese slice",
+    "छेडार चीज़",
+    "चीज़ स्लाइस",
+    "चीज़ क्यूब",
+    "पिज़्ज़ा चीज़",
+    "चेडार चीज़"
+   ],
+   "piece_g": 30,
+   "liquid": false
+  },
+  {
+   "key": "tofu",
+   "en": "tofu",
+   "hi": "टोफू",
+   "density": 0.53,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (tofu 1 cup 126 g)",
+   "aliases": [
+    "tofu"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "ice",
+   "en": "ice",
+   "hi": "बर्फ",
+   "density": 0.92,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (1 ice cube = 3 tbsp)",
+   "aliases": [
+    "ice",
+    "ice cubes",
+    "बर्फ के टुकड़े",
+    "आइस"
+   ],
+   "piece_g": 40,
+   "liquid": false
+  },
+  {
+   "key": "brown_sugar",
+   "en": "brown sugar",
+   "hi": "ब्राउन शुगर",
+   "density": 0.83,
+   "density_source": "USDA FoodData Central household measure (brown sugar 1 cup 145 g loose to 220 g packed; middle used)",
+   "aliases": [
+    "brown sugar",
+    "ब्राउन सुगर",
+    "ब्राउन शक्कर"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "powdered_sugar",
+   "en": "powdered sugar",
+   "hi": "पिसी चीनी",
+   "density": 0.67,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (powdered sugar 1 cup 160 g)",
+   "aliases": [
+    "pisi cheeni",
+    "powdered sugar",
+    "icing sugar",
+    "बूरा",
+    "boora",
+    "पिसी हुई चीनी",
+    "शक्कर पाउडर",
+    "चीनी पाउडर"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "yeast",
+   "en": "dry yeast",
+   "hi": "यीस्ट",
+   "density": 0.6,
+   "density_source": "USDA FoodData Central household measure (active dry yeast 1 tsp 3 g)",
+   "aliases": [
+    "yeast",
+    "active dry yeast",
+    "dry yeast",
+    "एक्टिव ड्राई यीस्ट",
+    "खमीर",
+    "instant yeast"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "cocoa",
+   "en": "cocoa powder",
+   "hi": "कोको पाउडर",
+   "density": 0.36,
+   "density_source": "USDA FoodData Central household measure (cocoa powder 1 cup 86 g)",
+   "aliases": [
+    "cocoa",
+    "cocoa powder",
+    "कोको"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "chocolate",
+   "en": "chocolate",
+   "hi": "चॉकलेट",
+   "density": 0.71,
+   "density_source": "USDA FoodData Central household measure (chocolate chips 1 cup 170 g)",
+   "aliases": [
+    "chocolate",
+    "chocolate chips",
+    "चॉकलेट चिप्स",
+    "dark chocolate",
+    "चॉकलेट बार",
+    "compound"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "custard_powder",
+   "en": "custard powder",
+   "hi": "कस्टर्ड पाउडर",
+   "density": 0.5,
+   "density_source": "same as cornflour",
+   "aliases": [
+    "custard powder"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "fruit_salt",
+   "en": "fruit salt (Eno)",
+   "hi": "ईनो",
+   "density": 0.9,
+   "density_source": "same as baking soda",
+   "aliases": [
+    "eno",
+    "eno fruit salt",
+    "इनो",
+    "इनो फ्रूट साल्ट",
+    "fruit salt"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "mixed_nuts",
+   "en": "mixed dry fruits",
+   "hi": "ड्राई फ्रूट्स",
+   "density": 0.6,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (mixed nuts 1 cup 144 g)",
+   "aliases": [
+    "dry fruits",
+    "dry fruit",
+    "mixed nuts",
+    "मेवे",
+    "मेवा",
+    "ड्राई फ्रूट",
+    "मिक्स ड्राई फ्रूट्स"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "pine_nuts",
+   "en": "pine nuts",
+   "hi": "चिलगोजा",
+   "density": 0.59,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (pine nuts 1 tbsp 14.2 g)",
+   "aliases": [
+    "pine nuts",
+    "chilgoza",
+    "पाइन नट्स"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "sunflower_seeds",
+   "en": "sunflower / pumpkin seeds",
+   "hi": "सूरजमुखी के बीज",
+   "density": 0.55,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (sunflower seed 1 cup 140 g)",
+   "aliases": [
+    "sunflower seeds",
+    "seeds mix"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "chia",
+   "en": "chia seeds",
+   "hi": "चिया सीड्स",
+   "density": 0.6,
+   "density_source": "estimate from a similar item (no direct source found)",
+   "aliases": [
+    "chia",
+    "chia seeds",
+    "sabja",
+    "सब्जा",
+    "तुकमरिया"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "chicken",
+   "en": "chicken",
+   "hi": "चिकन",
+   "density": 0.58,
+   "density_source": "INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (chicken 1 cup 140 g)",
+   "aliases": [
+    "chicken",
+    "murgh",
+    "मुर्गा",
+    "चिकन ब्रेस्ट",
+    "चिकन ब्रैस्ट",
+    "chicken breast",
+    "boneless chicken"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "mutton",
+   "en": "mutton",
+   "hi": "मटन",
+   "density": 0.6,
+   "density_source": "estimate from a similar item (no direct source found) (like chicken)",
+   "aliases": [
+    "mutton",
+    "gosht",
+    "गोश्त",
+    "lamb",
+    "keema",
+    "कीमा"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "fish",
+   "en": "fish",
+   "hi": "मछली",
+   "density": 0.6,
+   "density_source": "estimate from a similar item (no direct source found) (like chicken)",
+   "aliases": [
+    "fish",
+    "machhli",
+    "फिश",
+    "किंग फिश",
+    "rohu",
+    "surmai"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "prawns",
+   "en": "prawns",
+   "hi": "झींगा",
+   "density": 0.6,
+   "density_source": "estimate from a similar item (no direct source found); piece INDB Units.xlsx (cup/piece weights, citing USDA FoodData Central and the ASC/BFP cooking manuals) (1 prawn 25 g)",
+   "aliases": [
+    "prawn",
+    "prawns",
+    "jhinga",
+    "shrimp",
+    "प्रॉन",
+    "प्रॉन्स"
+   ],
+   "piece_g": 25,
+   "liquid": false
+  },
+  {
+   "key": "boondi",
+   "en": "boondi",
+   "hi": "बूंदी",
+   "density": 0.4,
+   "density_source": "estimate from a similar item (no direct source found)",
+   "aliases": [
+    "boondi",
+    "बुंदी"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "sev",
+   "en": "sev",
+   "hi": "सेव",
+   "density": 0.3,
+   "density_source": "estimate from a similar item (no direct source found)",
+   "aliases": [
+    "sev",
+    "bhujia",
+    "भुजिया",
+    "नमकीन सेव"
+   ],
+   "piece_g": null,
+   "liquid": false
+  },
+  {
+   "key": "papad",
+   "en": "papad",
+   "hi": "पापड़",
+   "density": 0.3,
+   "density_source": "estimate from a similar item (no direct source found); 1 papad about 10 g",
+   "aliases": [
+    "papad",
+    "papadum",
+    "पापड"
+   ],
+   "piece_g": 10,
+   "liquid": false
+  }
+ ],
+ "aliases": {
+  "urad_dal": [
+   "उरद दाल",
+   "उरद",
+   "सफेद उरद दाल",
+   "सफ़ेद उरद दाल",
+   "काली उरद दाल",
+   "white urad dal",
+   "black urad dal",
+   "urad dal split",
+   "धुली उड़द दाल",
+   "उड़द की दाल"
+  ],
+  "cloves": [
+   "लॉन्ग",
+   "लवंग",
+   "laung",
+   "लौंग के फूल",
+   "clove"
+  ],
+  "raisins": [
+   "किसमिस",
+   "kismis",
+   "golden raisins",
+   "sultanas"
+  ],
+  "chole": [
+   "काबुली चन्ना",
+   "चन्ना",
+   "kabuli channa",
+   "safed chane",
+   "सफेद चने",
+   "garbanzo"
+  ],
+  "bay_leaf": [
+   "तेजपत्ता",
+   "तेज पत्ते",
+   "tej patte",
+   "bay leaf"
+  ],
+  "beetroot": [
+   "बीटरूट",
+   "चकुंदर",
+   "beetroot"
+  ],
+  "peas": [
+   "हरा मटर",
+   "हरी मटर",
+   "मट्टर",
+   "green peas",
+   "frozen peas"
+  ],
+  "curry_leaves": [
+   "कड़ी पत्ता",
+   "कढ़ी पत्ते",
+   "कड़ी पत्ते",
+   "curry leaves",
+   "meetha neem",
+   "मीठा नीम"
+  ],
+  "cauliflower": [
+   "फूल गोबी",
+   "गोबी",
+   "cauliflower",
+   "florets"
+  ],
+  "cornflour": [
+   "कॉर्न फ्लौर",
+   "कॉर्न फ्लोर",
+   "कॉर्न स्टार्च",
+   "corn starch",
+   "cornstarch"
+  ],
+  "baking_soda": [
+   "कुकिंग सोडा",
+   "बेकिंग सोडा",
+   "cooking soda",
+   "sodium bicarbonate"
+  ],
+  "sweet_potato": [
+   "शकरकंदी",
+   "शकरकंद",
+   "sweet potatoes"
+  ],
+  "lemon": [
+   "लेमन",
+   "लाइम",
+   "lime",
+   "nimbu ka ras",
+   "नीबू"
+  ],
+  "vermicelli": [
+   "सेमिया",
+   "semiya",
+   "सेवियां"
+  ],
+  "oats": [
+   "ओटमील",
+   "oatmeal",
+   "quick oats"
+  ],
+  "turmeric": [
+   "हल्दी पाउडर",
+   "turmeric powder",
+   "turmeric"
+  ],
+  "red_chilli_powder": [
+   "red chilli powder",
+   "chilli powder",
+   "मिर्च पाउडर",
+   "मिर्ची पाउडर",
+   "लाल मिर्ची"
+  ],
+  "green_chilli": [
+   "हरी मिर्ची",
+   "green chillies",
+   "green chilli",
+   "hari mirchi",
+   "हरि मिर्च"
+  ],
+  "coriander_leaves": [
+   "coriander leaves",
+   "cilantro",
+   "धनिया पत्ती",
+   "हरा धनिया पत्ता"
+  ],
+  "oil": [
+   "olive oil",
+   "ओलिव ऑयल",
+   "ओलिव का तेल",
+   "ऑलिव ऑयल",
+   "sunflower oil",
+   "vegetable oil",
+   "ऑयल",
+   "रिफाइंड तेल"
+  ],
+  "jaggery": [
+   "गुड़ पाउडर",
+   "jaggery powder"
+  ],
+  "sugar": [
+   "शुगर",
+   "sugar",
+   "caster sugar"
+  ],
+  "cumin": [
+   "जीरा पाउडर",
+   "cumin seeds",
+   "cumin powder",
+   "भुना जीरा",
+   "jeera powder"
+  ],
+  "maida": [
+   "all purpose flour",
+   "all-purpose flour",
+   "ऑल पर्पज फ्लोर",
+   "refined flour"
+  ],
+  "atta": [
+   "whole wheat flour",
+   "गेहूं का आटा",
+   "चक्की आटा"
+  ],
+  "milk": [
+   "full cream milk",
+   "फुल क्रीम दूध"
+  ],
+  "butter": [
+   "बटर",
+   "unsalted butter",
+   "salted butter"
+  ],
+  "tamarind": [
+   "इमली का पेस्ट",
+   "इमली का गूदा",
+   "tamarind paste",
+   "tamarind pulp"
+  ],
+  "mint": [
+   "पुदीने के पत्ते",
+   "pudina leaves",
+   "mint leaves"
+  ],
+  "methi": [
+   "मेथी के पत्ते",
+   "methi leaves",
+   "fenugreek leaves"
+  ],
+  "honey": [
+   "हनी",
+   "honey"
+  ],
+  "rice": [
+   "इडली राइस",
+   "basmati",
+   "बासमती",
+   "basmati rice",
+   "बासमती चावल",
+   "sona masoori",
+   "पोन्नी"
+  ],
+  "almonds": [
+   "बादाम कतरन",
+   "almond flakes",
+   "sliced almonds"
+  ],
+  "cashews": [
+   "काजू के टुकड़े",
+   "cashew nuts",
+   "cashewnuts"
+  ],
+  "dry_coconut": [
+   "कोकोनट",
+   "डेसिकेटेड कोकोनट"
+  ],
+  "egg": [
+   "अंडे",
+   "egg"
+  ],
+  "paneer": [
+   "paneer",
+   "पनीर के टुकड़े"
+  ],
+  "dry_ginger": [
+   "सूखी अदरक",
+   "सूखा अदरक",
+   "sukhi adrak",
+   "सोंठ पाउडर",
+   "सौंठ पाउडर"
+  ],
+  "cream": [
+   "क्रीम",
+   "फ्रेश क्रीम",
+   "whipping cream",
+   "heavy cream",
+   "cream"
+  ],
+  "condensed_milk": [
+   "कंडेंस्ड मिल्क",
+   "मिल्कमेड",
+   "condensed milk"
+  ],
+  "ghee": [
+   "घी",
+   "clarified butter"
+  ]
+ }
+}

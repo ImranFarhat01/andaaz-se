@@ -13,7 +13,29 @@ from .ingredients import _INDEX, _norm, get
 MAX_NGRAM = 3
 # words that mark an ingredient as an alternative or as NOT used:
 # "मलाई वाली या बिना मलाई वाली", "इसकी जगह मिल्क पाउडर", "नहीं तो मलाई", "पिस्ता नहीं डाले"
-ALT_MARKERS = {"या", "बिना", "जगह", "नहीं", "नही", "bina", "jagah", "nahi", "nahin", "instead", "without", "optional"}
+ALT_MARKERS = {"या", "बिना", "जगह", "नहीं", "नही", "bina", "jagah", "nahi", "nahin", "instead", "without", "optional",
+               # optional extras: "आप चाहें तो काजू मिला सकते हैं", "जो भी आपको पसंद हो"
+               "चाहे", "चाहें", "चाहो", "पसंद", "सकते", "सकती", "chahe", "chahen", "sakte", "if"}
+# a later amount is ADDED to an earlier one only with a word that says so:
+# "बाकी का दूध 1/4 कप", "थोड़ा और ... 2 चम्मच घी", "1/4 कप दूध और लगेगा"
+MORE_MARKERS = {"बाकी", "बचा", "बची", "बचे", "बचा_हुआ", "more", "remaining", "extra", "एक्स्ट्रा", "दोबारा", "again",
+                "फिरसे", "baki", "bacha"}
+MORE_VERBS = {"लगेगा", "लगेगी", "लगेंगे", "चाहिए", "डालेंगे", "डालें", "डालिए", "डाल", "मिलाएंगे", "मिला", "ऐड", "add",
+              "डालना", "डालते", "लेंगे", "लिया", "लगता"}
+# one amount for several things: "ये सारी चीजें 1/4 कप", "दोनों आधा आधा कप", "all of these, one tbsp each"
+GROUP_MARKERS = {"सारी", "सारे", "सारा", "सब", "सभी", "दोनों", "तीनों", "चारों", "each", "all", "both", "sab", "sabhi",
+                 "dono", "हर", "प्रत्येक"}
+GROUP_LOOKBACK = 150   # tokens; also stops at the last ingredient that had its own amount
+# words that describe an ingredient and may sit between the amount and its name ("1 कप सफेद उरद दाल")
+MODIFIERS = {"सफेद", "सफ़ेद", "काली", "काला", "काले", "लाल", "पीली", "पीला", "सूखी", "सूखा", "सूखे", "सुखी", "पूरी", "पूरा",
+             "पूरे", "साबुत", "कश्मीरी", "ताजा", "ताज़ा", "ताजी", "ताज़ी", "ताजे", "भुना", "भुनी", "भुने", "कच्चा", "कच्ची",
+             "पका", "पकी", "उबला", "उबली", "उबले", "अंकुरित", "कुटा", "कुटी", "कुटे", "पिसा", "पिसी", "पिसे", "बारीक",
+             "कटा", "कटी", "कटे", "कद्दूकस", "किसा", "किसी", "घिसा", "घिसी", "ठंडा", "ठंडी", "गरम", "गुनगुना",
+             "गुनगुनी", "फ्रेश", "मीठा", "मीठी", "गाढ़ा", "white", "black", "red", "dry", "whole", "fresh", "raw",
+             "roasted", "chopped", "boiled", "grated", "split", "warm", "hot", "cold", "ओलिव", "olive", "देसी", "शुद्ध"}
+# a generic group word is dropped when the cook also names its members ("ड्राई फ्रूट्स ... काजू, बादाम")
+GROUPS = {"mixed_nuts": {"almonds", "cashews", "pistachios", "walnuts", "raisins", "dates", "dried_figs",
+                         "dried_apricots", "black_raisins", "makhana", "pine_nuts"}}
 ALT_WINDOW = 4
 WINDOW = 8   # amount (+ filler) words searched this many tokens before / after the name
 # "आधा कप तिल, वजन में 80 ग्राम": a weight the cook states right after a cup measure wins over the cup
@@ -38,6 +60,7 @@ _FILLER = {"सा", "सी", "से", "भर", "sa", "si", "bhar", "ka", "ki
 _QTY: set[str] = set(_FILLER)
 for _w in list(units.NUMBER_WORDS) + list(units.SAWA) + list(units.PAUNE) + list(units.UNIT_WORDS):
     _QTY.update(_tok(_w))
+_QTY.update((units.SMALL | units.BIG) - {"tea", "चाय", "small", "big", "large"})
 for _v in units.VAGUE:
     _QTY.update(_tok(_v))
 
@@ -68,6 +91,8 @@ def _amount(tokens: list[str], start: int, end: int) -> str:
     """Amount words touching the ingredient name: before it first, else after it."""
     before = []
     j = start - 1
+    while j >= 0 and tokens[j] in MODIFIERS and start - j <= 2:      # "1 कप सफेद | उरद दाल"
+        j -= 1
     while j >= 0 and start - j <= WINDOW and _is_qty(tokens[j]):
         before.insert(0, tokens[j])
         j -= 1
@@ -109,6 +134,58 @@ def _stated_weight(tokens: list[str], phrase: str, end: int) -> str:
     return ""
 
 
+def _adds(tokens: list[str], start: int, end: int) -> bool:
+    """Does this mention say "more" ("बाकी का दूध", "दूध और लगेगा", "थोड़ा और घी")?"""
+    near = tokens[max(0, start - 6): end + 4]
+    if any(t in MORE_MARKERS for t in near):
+        return True
+    for k in range(max(0, start - 6), min(len(tokens) - 1, end + 4)):
+        if tokens[k] == "और" and (tokens[k + 1] in MORE_VERBS or (k > 0 and tokens[k - 1] in ("थोडा", "थोड़ा", "थोडी"))):
+            return True
+    return False
+
+
+def _run_amount(tokens: list[str], lo: int, hi: int) -> tuple[str, int, int] | None:
+    """The first amount with a number and a unit inside tokens[lo:hi] -> (phrase, start, end)."""
+    k = max(lo, 0)
+    while k < min(hi, len(tokens)):
+        if _is_qty(tokens[k]) and tokens[k] not in _FILLER:
+            e = k
+            while e < len(tokens) and _is_qty(tokens[e]):
+                e += 1
+            phrase = _trim(tokens[k:e])
+            q, unit = units.parse_quantity(phrase)
+            if unit and q and any(units._parse_number(t) is not None for t in tokens[k:e]):
+                return phrase, k, e
+            k = e
+        k += 1
+    return None
+
+
+def _group_amounts(tokens: list[str], mentions: list[tuple[int, str, bool]], found: dict) -> None:
+    """Give one amount to every ingredient it covers: "किशमिश, अंजीर, खुबानी ... ये सारी चीजें 1/4 कप",
+    "काजू बादाम दोनों आधा आधा कप". Only ingredients that have no amount of their own get it."""
+    pos_of = {p: k for p, k, _ in mentions}
+    for j, tok in enumerate(tokens):
+        distributive = j + 1 < len(tokens) and tok == tokens[j + 1] and units._parse_number(tok) is not None
+        if tok not in GROUP_MARKERS and not distributive:
+            continue
+        hit = _run_amount(tokens, j, j + 6)
+        if not hit:
+            continue
+        phrase, s, e = hit
+        if any(p in pos_of for p in range(e, e + 3)):        # the amount belongs to the next ingredient named
+            continue
+        if distributive:
+            phrase = phrase.replace(f"{tok} {tok}", tok, 1)
+        since = max([p for p, _, measured in mentions if measured and p < j], default=-1)
+        targets = [k for p, k, _ in mentions if max(since + 1, j - GROUP_LOOKBACK) <= p < j]
+        for key in dict.fromkeys(targets):
+            if key in found and _score(found[key]["phrase"]) < 2:
+                found[key]["phrase"] = phrase
+                found[key]["group"] = True
+
+
 def _score(phrase: str) -> int:
     """3 = a stated weight, 2 = amount with a unit, 1 = bare number or vague words, 0 = nothing."""
     if not phrase:
@@ -122,13 +199,14 @@ def _stream(transcript: dict | None) -> tuple[list[str], list[float]]:
     still reaches "किलो गाजर" at the start of the next."""
     toks, times = [], []
     for seg in (transcript or {}).get("segments", []):
-        st = _tok(seg["text"])
+        st = units._tokens(seg["text"], canon=False)
         if not st:
             continue
         dur = max(float(seg.get("end", seg["t"])) - float(seg["t"]), 0.1)
         for k, tok in enumerate(st):
             toks.append(tok)
             times.append(round(float(seg["t"]) + dur * k / len(st), 1))
+    toks = units._canon_units(toks, times)     # spoons and their size words, also across caption lines
     for k in range(1, len(toks)):
         if toks[k] in _SLIPS and toks[k - 1] in _SLIP_BEFORE:
             toks[k] = _SLIPS[toks[k]]
@@ -148,6 +226,7 @@ def extract(transcript: dict | None, events: list[dict] | None = None, min_video
     alt_only: dict[str, float] = {}
     toks, times = _stream(transcript)
     last_flour: tuple[str, int] | None = None
+    mentions: list[tuple[int, str, bool]] = []
     i = 0
     while i < len(toks):
         m = _match(toks, i)
@@ -168,6 +247,11 @@ def extract(transcript: dict | None, events: list[dict] | None = None, min_video
             i += n
             continue
         prev = found.get(key)
+        mentions.append((i, key, _score(phrase) >= 2))
+        if prev is not None and _score(phrase) >= 2 and _score(prev["phrase"]) >= 2 and _adds(toks, i, i + n):
+            prev["phrase"] = f"{prev['phrase']} + {phrase}"      # the same ingredient, added in parts
+            i += n
+            continue
         # keep the first mention's time, but take a later mention's amount if it is more specific
         if prev is None or _score(phrase) > _score(prev["phrase"]):
             ing = get(key)
@@ -185,5 +269,9 @@ def extract(transcript: dict | None, events: list[dict] | None = None, min_video
             ing = get(key)
             found[key] = {"name": key, "name_hi": ing.hi if ing else key, "phrase": "", "quantity": None,
                           "unit": None, "t": e["t"], "source": "video"}
+    _group_amounts(toks, mentions, found)
+    for group, members in GROUPS.items():
+        if group in found and members & found.keys() and not found[group]["phrase"]:
+            del found[group]
     items = sorted(found.values(), key=lambda x: x["t"])
     return {"title": None, "servings": None, "ingredients": items, "steps": []}

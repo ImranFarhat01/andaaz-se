@@ -108,3 +108,53 @@ def test_flour_caption_slip_and_bare_atta_after_ragi():
     assert keys.get("ragi_atta") == 250 and "atta" not in keys
     # "आता" as the verb stays a verb
     assert not extract(_seg("मज़ा आता है"))["ingredients"]
+
+
+def _amounts(text):
+    from andaaz.fusion import finalize
+    return {i["key"]: i["amount"] for i in finalize(extract(_seg(text)), None)["ingredients"]}
+
+
+def test_spelling_variants_of_spoons_and_sizes():
+    a = _amounts("2 बड़े चमच्च तेल और 1 छोटा चमच जीरा")
+    assert a["oil"] == 30          # ml: oil is reported by volume
+    assert abs(a["cumin"] - 2.0) < 0.1
+
+
+def test_adjective_between_amount_and_name():
+    assert _amounts("एक कप सफेद उरद दाल भिगो दीजिए")["urad_dal"] == 192
+
+
+def test_amount_added_in_parts_is_summed():
+    a = _amounts("पहले आधा कप दूध डालेंगे फिर मिक्स करेंगे बाकी का दूध 1/4 कप बाद में डालेंगे")
+    assert a["milk"] == round(0.75 * 240 * 1.0)
+    # the same amount said twice is not doubled
+    a = _amounts("आधा कप दूध डालेंगे और यह आधा कप दूध अच्छे से मिला लीजिए")
+    assert a["milk"] == 120
+
+
+def test_one_amount_for_a_group():
+    a = _amounts("इसमें अंजीर खुबानी और किशमिश डाली है ये सारी चीजें 1/4 कप ली हैं")
+    assert a["dried_figs"] and a["dried_apricots"] and a["raisins"]
+    a = _amounts("काजू और बादाम दोनों आधा आधा कप")
+    assert a["cashews"] == a["almonds"] or (a["cashews"] and a["almonds"])
+
+
+def test_group_amount_does_not_steal_a_named_amount():
+    a = _amounts("काजू बादाम डालिए सब मिलाइए 2 चम्मच घी")
+    assert a.get("cashews") is None and a["ghee"]
+
+
+def test_doubled_number_counts_once():
+    from andaaz import units
+    assert units.parse_quantity("आधा आधा कप") == (0.5, "cup")
+
+
+def test_optional_extras_are_not_listed():
+    keys = set(_amounts("आप चाहें तो इसमें काजू भी मिला सकते हैं, अब दो कप दूध डालिए"))
+    assert "cashews" not in keys and "milk" in keys
+
+
+def test_group_word_dropped_when_members_named():
+    keys = set(_amounts("ड्राई फ्रूट्स में काजू और बादाम डालेंगे"))
+    assert "mixed_nuts" not in keys and {"cashews", "almonds"} <= keys

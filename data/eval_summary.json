@@ -4,18 +4,18 @@
    "label": "Full parser (what the app runs)",
    "tuning": {
     "recall_pct": 100.0,
-    "precision_pct": 83.3,
+    "precision_pct": 76.9,
     "amount_coverage_pct": 63.2,
     "median_abs_err_pct": 0.0,
     "within_25pct": 91.7,
     "clips": 3
    },
    "test": {
-    "recall_pct": 75.3,
-    "precision_pct": 74.3,
-    "amount_coverage_pct": 35.2,
+    "recall_pct": 91.8,
+    "precision_pct": 76.1,
+    "amount_coverage_pct": 49.3,
     "median_abs_err_pct": 0.0,
-    "within_25pct": 64.0,
+    "within_25pct": 71.4,
     "clips": 6
    }
   },
@@ -23,18 +23,18 @@
    "label": "− joining words across caption line breaks",
    "tuning": {
     "recall_pct": 100.0,
-    "precision_pct": 80.0,
+    "precision_pct": 76.9,
     "amount_coverage_pct": 52.6,
     "median_abs_err_pct": 0.0,
     "within_25pct": 60.0,
     "clips": 3
    },
    "test": {
-    "recall_pct": 72.6,
-    "precision_pct": 72.6,
-    "amount_coverage_pct": 26.8,
-    "median_abs_err_pct": 33.3,
-    "within_25pct": 47.4,
+    "recall_pct": 90.4,
+    "precision_pct": 71.7,
+    "amount_coverage_pct": 31.0,
+    "median_abs_err_pct": 13.8,
+    "within_25pct": 59.1,
     "clips": 6
    }
   },
@@ -42,18 +42,18 @@
    "label": "− skipping alternatives and negations (“या बिना”, “नहीं”)",
    "tuning": {
     "recall_pct": 100.0,
-    "precision_pct": 71.4,
+    "precision_pct": 62.5,
     "amount_coverage_pct": 63.2,
     "median_abs_err_pct": 0.0,
     "within_25pct": 91.7,
     "clips": 3
    },
    "test": {
-    "recall_pct": 75.3,
-    "precision_pct": 71.4,
-    "amount_coverage_pct": 35.2,
+    "recall_pct": 93.2,
+    "precision_pct": 71.6,
+    "amount_coverage_pct": 49.3,
     "median_abs_err_pct": 0.0,
-    "within_25pct": 64.0,
+    "within_25pct": 71.4,
     "clips": 6
    }
   },
@@ -61,18 +61,18 @@
    "label": "− taking a later, more specific mention (first mention only)",
    "tuning": {
     "recall_pct": 100.0,
-    "precision_pct": 83.3,
+    "precision_pct": 76.9,
     "amount_coverage_pct": 36.8,
     "median_abs_err_pct": 0.0,
     "within_25pct": 100.0,
     "clips": 3
    },
    "test": {
-    "recall_pct": 75.3,
-    "precision_pct": 74.3,
-    "amount_coverage_pct": 29.6,
+    "recall_pct": 91.8,
+    "precision_pct": 76.1,
+    "amount_coverage_pct": 43.7,
     "median_abs_err_pct": 0.0,
-    "within_25pct": 66.7,
+    "within_25pct": 71.0,
     "clips": 6
    }
   },
@@ -80,18 +80,18 @@
    "label": "+ typical amounts from published recipes for unsaid amounts",
    "tuning": {
     "recall_pct": 100.0,
-    "precision_pct": 83.3,
+    "precision_pct": 76.9,
     "amount_coverage_pct": 94.7,
     "median_abs_err_pct": 0.7,
     "within_25pct": 61.1,
     "clips": 3
    },
    "test": {
-    "recall_pct": 75.3,
-    "precision_pct": 74.3,
-    "amount_coverage_pct": 38.0,
+    "recall_pct": 91.8,
+    "precision_pct": 76.1,
+    "amount_coverage_pct": 52.1,
     "median_abs_err_pct": 0.0,
-    "within_25pct": 66.7,
+    "within_25pct": 73.0,
     "clips": 6
    }
   }
@@ -146,5 +146,26 @@
     "url": "https://youtu.be/b5bd57OPBZA"
    }
   ]
+ },
+ "corpus": {
+  "source": "Archana's Kitchen Hindi ingredient lists (6000+ Indian Food Recipes, CC BY 4.0)",
+  "dev": {
+   "split": "dev",
+   "lines": 6621,
+   "found_pct": 99.0,
+   "same_as_english_pct": 97.8,
+   "lines_with_known_english": 6207,
+   "amount_match_pct": 95.7,
+   "lines_with_measured_english": 1684
+  },
+  "test": {
+   "split": "test",
+   "lines": 7244,
+   "found_pct": 98.4,
+   "same_as_english_pct": 97.5,
+   "lines_with_known_english": 6692,
+   "amount_match_pct": 95.0,
+   "lines_with_measured_english": 1973
+  }
  }
 }

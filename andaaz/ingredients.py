@@ -6,6 +6,7 @@ convert_measure and, for things counted by the piece, a typical weight.
 from __future__ import annotations
 
 import difflib
+import re
 import unicodedata
 from dataclasses import dataclass, field
 
@@ -131,13 +132,52 @@ INGREDIENTS: list[Ingredient] = [
     _I("raisins", "raisins", "किशमिश", 0.6, piece_g=0.5, aliases=("kishmish", "raisin")),
 ]
 
+
+
+def _load_extra() -> None:
+    """data/lexicon.json: more ingredients (each density with its source) and extra spellings for the ones above."""
+    import json
+    from pathlib import Path
+    f = Path(__file__).resolve().parent.parent / "data" / "lexicon.json"
+    if not f.exists():
+        return
+    data = json.loads(f.read_text(encoding="utf-8"))
+    known = {i.key for i in INGREDIENTS}
+    for e in data.get("ingredients", []):
+        if e["key"] in known:
+            continue
+        INGREDIENTS.append(Ingredient(e["key"], e["en"], e["hi"], float(e["density"]), e.get("piece_g"),
+                                      bool(e.get("liquid")), tuple(e.get("aliases", ()))))
+        known.add(e["key"])
+    for k, extra in data.get("aliases", {}).items():
+        for n, ing in enumerate(INGREDIENTS):
+            if ing.key == k:
+                INGREDIENTS[n] = Ingredient(ing.key, ing.en, ing.hi, ing.density, ing.piece_g, ing.liquid,
+                                            tuple(dict.fromkeys((*ing.aliases, *extra))))
+
+
+_load_extra()
 _BY_KEY = {i.key: i for i in INGREDIENTS}
+
+
+_NASAL_CLUSTER = re.compile("[नमङणञ]\u094d(?=[\u0915-\u0939])")   # न्/म् before a consonant -> anusvara
+
+
+def _fold(s: str) -> str:
+    """Spelling-insensitive Devanagari: नींबू/निम्बू, इलायची/इलाइची, राई/राइ, धनिये/धनिया, सौंफ/सौफ़ all meet.
+    Long and short vowels, anusvara and chandrabindu, nasal clusters, ya-glides and the oblique -e ending."""
+    s = s.replace("\u093c", "").replace("\u0901", "\u0902")
+    s = _NASAL_CLUSTER.sub("\u0902", s)
+    s = s.replace("ी", "ि").replace("ू", "ु").replace("ई", "इ").replace("ऊ", "उ")
+    s = re.sub(r"े(?=\s|$)", "ा", s)          # धनिये -> धनिया, बड़े -> बड़ा
+    s = s.replace("ाय", "ाइ").replace("ये", "ए")
+    return s
 
 
 def _norm(s: str) -> str:
     s = unicodedata.normalize("NFC", s).strip().lower()
     # drop nukta differences and common filler words
-    s = s.replace("\u093c", "")
+    s = _fold(s)
     for filler in (" ka ", " ki ", " ke ", " का ", " की ", " के "):
         s = s.replace(filler, " ")
     return " ".join(s.split())
