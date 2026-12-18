@@ -7,6 +7,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import subprocess
 import time
 from pathlib import Path
 
@@ -32,21 +33,24 @@ def _save(recipe: dict) -> None:
     if TABLE:
         _table().put_item(Item={"id": recipe["id"], "created": int(time.time()), "title": recipe.get("title") or "",
                                 "channel": (recipe.get("video") or {}).get("channel") or "",
-                                "n": len(recipe["ingredients"]), "body": body})
+                                "n": len(recipe["ingredients"]), "steps": len(recipe.get("method") or []), "body": body})
         return
     STORE.mkdir(parents=True, exist_ok=True)
     (STORE / f"{recipe['id']}.json").write_text(body, encoding="utf-8")
 
 
 def build_recipe(vtt: Path, meta: dict) -> dict:
+    return recipe_from_transcript(parse_captions(vtt), meta)
+
+
+def recipe_from_transcript(transcript: dict, meta: dict, speech: str = "youtube-captions") -> dict:
     t0 = time.time()
-    transcript = parse_captions(vtt)
     recipe = finalize(extract(transcript), None)
     recipe["method"] = build_method(transcript, recipe)
     recipe["steps"] = [m["en"] for m in recipe["method"]]
     recipe["title"] = meta.get("title") or recipe.get("title")
     recipe["video"] = {k: meta.get(k) for k in ("id", "title", "channel", "duration")}
-    recipe["meta"] = {"engine": "free", "speech": "youtube-captions", "extract": "rules",
+    recipe["meta"] = {"engine": "free", "speech": speech, "extract": "rules",
                       "seconds": round(time.time() - t0, 2), "caption_lines": len(transcript["segments"]),
                       "version": VERSION}
     recipe["id"] = meta["id"]
@@ -75,6 +79,38 @@ def recipe_from_vtt(vtt_text: str, url: str = "", title: str = "") -> dict:
     f = STORE / f"{vid}.hi.vtt"
     f.write_text(vtt_text, encoding="utf-8")
     recipe = build_recipe(f, {"id": vid, "title": title or None})
+    _save(recipe)
+    return recipe
+
+
+class SpeechUnavailable(RuntimeError):
+    """Raised when a recorded video can't be transcribed on this machine (no Whisper or no ffmpeg)."""
+
+
+def recipe_from_video(data: bytes, suffix: str = ".webm", title: str = "") -> dict:
+    """A video recorded or uploaded in the browser: ffmpeg -> Whisper (local) -> same parser.
+    On AWS this path becomes S3 upload -> Amazon Transcribe hi-IN, once the account allows it."""
+    from . import media
+    digest = hashlib.sha256(data).hexdigest()[:12]
+    rid = "rec-" + digest
+    cached = get_recipe(rid)
+    if cached and (cached.get("meta") or {}).get("version") == VERSION:
+        return cached
+    folder = STORE / "recordings"
+    folder.mkdir(parents=True, exist_ok=True)
+    video = folder / f"{rid}{suffix}"
+    video.write_bytes(data)
+    try:
+        from .whisper_speech import transcribe_whisper
+        audio = media.extract_audio(video, folder / f"{rid}.flac")
+        transcript = transcribe_whisper(audio)
+    except (ImportError, SystemExit, FileNotFoundError) as e:
+        raise SpeechUnavailable(
+            "Recording saved, but speech-to-text isn't set up on this computer. Install it once with "
+            "`pip install -r requirements-whisper.txt` (and ffmpeg), or deploy to AWS to use Amazon Transcribe.") from e
+    except subprocess.CalledProcessError as e:
+        raise ValueError("Couldn't read that video file. Try recording again or upload an mp4.") from e
+    recipe = recipe_from_transcript(transcript, {"id": rid, "title": title or "My recorded recipe"}, speech="whisper")
     _save(recipe)
     return recipe
 
@@ -110,13 +146,13 @@ def get_current(rid: str) -> dict | None:
 
 def list_recipes() -> list[dict]:
     if TABLE:
-        items = _table().scan(ProjectionExpression="id, title, channel, n, created", Limit=200).get("Items", [])
+        items = _table().scan(ProjectionExpression="id, title, channel, n, steps, created", Limit=200).get("Items", [])
         items.sort(key=lambda i: int(i.get("created", 0)), reverse=True)
-        return [{"id": i["id"], "title": i.get("title"), "channel": i.get("channel"), "ingredients": int(i.get("n", 0))}
-                for i in items[:50]]
+        return [{"id": i["id"], "title": i.get("title"), "channel": i.get("channel"), "ingredients": int(i.get("n", 0)),
+                 "steps": int(i.get("steps", 0))} for i in items[:50]]
     out = []
     for f in sorted(STORE.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True):
         r = json.loads(f.read_text(encoding="utf-8"))
         out.append({"id": r["id"], "title": r.get("title"), "channel": (r.get("video") or {}).get("channel"),
-                    "ingredients": len(r["ingredients"])})
+                    "ingredients": len(r["ingredients"]), "steps": len(r.get("method") or [])})
     return out

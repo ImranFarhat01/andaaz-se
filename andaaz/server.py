@@ -46,9 +46,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         n = int(self.headers.get("Content-Length") or 0)
-        if n > routes.MAX_BODY:
+        path = self.path.split("?")[0]
+        limit = routes.MAX_VIDEO if path == "/api/videos" else routes.MAX_BODY
+        if n > limit:
             return self._json(413, {"error": "Request is too large.", "code": "too_large"})
-        self._json(*routes.handle("POST", self.path, self.rfile.read(n)))
+        from urllib.parse import parse_qs, urlparse
+        title = (parse_qs(urlparse(self.path).query).get("title") or [""])[0]
+        self._json(*routes.handle("POST", path, self.rfile.read(n), self.headers.get("Content-Type", ""), title))
 
     def log_message(self, fmt, *args) -> None:
         pass   # andaaz.api logs every request as JSON

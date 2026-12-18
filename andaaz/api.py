@@ -18,6 +18,8 @@ from . import service
 from .log import log
 
 MAX_BODY = 1_500_000       # bytes; a 20-minute caption file is ~100 KB
+MAX_VIDEO = 300_000_000    # bytes; a recorded or uploaded clip (local server only; on AWS clips go to S3)
+VIDEO_TYPES = {"video/webm": ".webm", "video/mp4": ".mp4", "video/quicktime": ".mov", "video/x-matroska": ".mkv"}
 MAX_VTT = 1_000_000        # characters
 MAX_URL = 300
 MAX_TITLE = 200
@@ -52,14 +54,17 @@ def validate(body) -> dict:
     return {"url": url, "vtt": vtt, "title": title}
 
 
-def handle(method: str, path: str, raw: bytes | str | None = None) -> tuple[int, object]:
+def handle(method: str, path: str, raw: bytes | str | None = None, ctype: str = "",
+           title: str = "") -> tuple[int, object]:
     rid = uuid.uuid4().hex[:12]
     t0 = time.time()
     status, out = 500, {"error": "Something went wrong on our side.", "code": "internal"}
     try:
-        status, out = _route(method, path.split("?")[0].rstrip("/") or "/", raw)
+        status, out = _route(method, path.split("?")[0].rstrip("/") or "/", raw, ctype, title)
     except ApiError as e:
         status, out = e.status, {"error": e.message, "code": e.code}
+    except service.SpeechUnavailable as e:
+        status, out = 501, {"error": str(e), "code": "no_speech_to_text"}
     except FileNotFoundError as e:   # video has no Hindi captions
         status, out = 422, {"error": str(e) or "No Hindi captions found.", "code": "no_captions"}
     except Exception as e:  # noqa: BLE001
@@ -76,9 +81,20 @@ def handle(method: str, path: str, raw: bytes | str | None = None) -> tuple[int,
     return status, out
 
 
-def _route(method: str, path: str, raw) -> tuple[int, object]:
+def _route(method: str, path: str, raw, ctype: str = "", title: str = "") -> tuple[int, object]:
     if path == "/api/health":
         return 200, {"ok": True, "version": service.VERSION}
+    if path == "/api/videos":
+        if method != "POST":
+            raise ApiError(405, "method", "Method not allowed.")
+        suffix = VIDEO_TYPES.get(ctype.split(";")[0].strip().lower())
+        if not suffix:
+            raise ApiError(415, "bad_type", "Send a video (webm, mp4, mov or mkv).")
+        if not raw or len(raw) < 1000:
+            raise ApiError(400, "empty", "The video is empty.")
+        if len(raw) > MAX_VIDEO:
+            raise ApiError(413, "too_large", "The video is too large (300 MB max).")
+        return 200, service.recipe_from_video(raw if isinstance(raw, bytes) else raw.encode(), suffix, title[:MAX_TITLE])
     if path == "/api/recipes":
         if method == "GET":
             return 200, service.list_recipes()

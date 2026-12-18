@@ -68,3 +68,26 @@ def test_routes():
     assert api.handle("GET", "/api/recipes/nope")[0] == 404
     assert api.handle("GET", "/api/recipes/../../etc")[0] == 404
     assert api.handle("DELETE", "/api/recipes")[0] == 405
+
+
+def test_video_upload_validation_and_no_whisper(monkeypatch):
+    assert api.handle("POST", "/api/videos", b"x" * 2000, "text/plain")[0] == 415
+    assert api.handle("POST", "/api/videos", b"", "video/webm")[0] == 400
+    assert api.handle("GET", "/api/videos")[0] == 405
+
+    def no_whisper(*a, **k):
+        raise service.SpeechUnavailable("speech-to-text isn't set up")
+    monkeypatch.setattr(service, "recipe_from_video", no_whisper)
+    status, out = api.handle("POST", "/api/videos", b"x" * 2000, "video/webm")
+    assert status == 501 and out["code"] == "no_speech_to_text"
+
+
+def test_recorded_video_goes_through_whisper(monkeypatch):
+    import andaaz.whisper_speech as ws
+    from andaaz import media
+    monkeypatch.setattr(media, "extract_audio", lambda src, dst, **k: dst)
+    monkeypatch.setattr(ws, "transcribe_whisper", lambda audio, size=None: {"segments": [
+        {"t": 1.0, "end": 4.0, "text": "आधा किलो गाजर लेंगे"}, {"t": 5.0, "end": 8.0, "text": "चार चम्मच घी डालें"}]})
+    status, r = api.handle("POST", "/api/videos", b"v" * 5000, "video/webm", "Mummy ka halwa")
+    assert status == 200 and r["id"].startswith("rec-") and r["title"] == "Mummy ka halwa"
+    assert {i["key"] for i in r["ingredients"]} == {"carrot", "ghee"} and r["meta"]["speech"] == "whisper"
