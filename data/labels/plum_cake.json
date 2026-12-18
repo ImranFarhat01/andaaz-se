@@ -1,0 +1,171 @@
+{
+ "clip": "plum_cake",
+ "group": "youtube_measured",
+ "split": "test",
+ "url": "https://youtu.be/n3KHtEVimes",
+ "title": "Eggless Christmas plum cake",
+ "source": "Held-out test clip #9, scored with no tuning. Caveats: YouTube marks the video 'Auto-dubbed', so the Hindi audio may be a machine dub of another language; it is a baked cake with 23 distinct ingredients, nutmeg is listed twice (summed), and two lines give one amount for 'cashews, almonds' (½ cup in all, split evenly). Spoon/cup amounts converted with data/units.json densities. Timestamps not labelled.",
+ "ingredients": [
+  {
+   "name": "orange juice",
+   "amount": 240.0,
+   "unit": "ml",
+   "described": "1 cup orange juice",
+   "t": null
+  },
+  {
+   "name": "raisins",
+   "amount": 72.0,
+   "unit": "g",
+   "described": "¼ cup black raisins + ¼ cup golden raisins (both map to raisins)",
+   "t": null
+  },
+  {
+   "name": "tutti frutti",
+   "amount": 36.0,
+   "unit": "g",
+   "described": "¼ cup tutti frutti",
+   "t": null
+  },
+  {
+   "name": "cranberries",
+   "amount": 36.0,
+   "unit": "g",
+   "described": "¼ cup chopped cranberries",
+   "t": null
+  },
+  {
+   "name": "figs",
+   "amount": 36.0,
+   "unit": "g",
+   "described": "¼ cup chopped figs",
+   "t": null
+  },
+  {
+   "name": "apricots",
+   "amount": 18.0,
+   "unit": "g",
+   "described": "2 tbsp chopped apricots",
+   "t": null
+  },
+  {
+   "name": "blueberries",
+   "amount": 18.0,
+   "unit": "g",
+   "described": "2 tbsp chopped blueberries",
+   "t": null
+  },
+  {
+   "name": "cashews",
+   "amount": 33.0,
+   "unit": "g",
+   "described": "¼ cup chopped cashews, almonds + 1/4 cup almonds and cashews: ½ cup in all, split evenly",
+   "t": null
+  },
+  {
+   "name": "almonds",
+   "amount": 33.0,
+   "unit": "g",
+   "described": "as cashews: half of the ½ cup cashew-almond mix",
+   "t": null
+  },
+  {
+   "name": "sugar",
+   "amount": 102.0,
+   "unit": "g",
+   "described": "½ cup sugar (caramel)",
+   "t": null
+  },
+  {
+   "name": "water",
+   "amount": 60.0,
+   "unit": "ml",
+   "described": "¼ cup hot water",
+   "t": null
+  },
+  {
+   "name": "maida",
+   "amount": 159.0,
+   "unit": "g",
+   "described": "1 +1/4 cups maida",
+   "t": null
+  },
+  {
+   "name": "oil",
+   "amount": 120.0,
+   "unit": "ml",
+   "described": "½ cup oil",
+   "t": null
+  },
+  {
+   "name": "brown sugar",
+   "amount": 150.0,
+   "unit": "g",
+   "described": "¾ cup brown sugar (about 0.83 g/ml; brown sugar is not in the dictionary)",
+   "t": null
+  },
+  {
+   "name": "milk",
+   "amount": 180.0,
+   "unit": "ml",
+   "described": "3/4 cup milk",
+   "t": null
+  },
+  {
+   "name": "baking powder",
+   "amount": 4.0,
+   "unit": "g",
+   "described": "1 tsp",
+   "t": null
+  },
+  {
+   "name": "baking soda",
+   "amount": 2.0,
+   "unit": "g",
+   "described": "½ tsp",
+   "t": null
+  },
+  {
+   "name": "vanilla essence",
+   "amount": 5.0,
+   "unit": "ml",
+   "described": "1 tsp",
+   "t": null
+  },
+  {
+   "name": "cinnamon powder",
+   "amount": 1.12,
+   "unit": "g",
+   "described": "½ tsp",
+   "t": null
+  },
+  {
+   "name": "nutmeg",
+   "amount": 1.25,
+   "unit": "g",
+   "described": "¼ tsp, listed twice: ½ tsp in all",
+   "t": null
+  },
+  {
+   "name": "dry ginger",
+   "amount": 0.56,
+   "unit": "g",
+   "described": "¼ tsp",
+   "t": null
+  },
+  {
+   "name": "cardamom powder",
+   "amount": 1.12,
+   "unit": "g",
+   "described": "1/2 tsp",
+   "t": null
+  },
+  {
+   "name": "clove powder",
+   "amount": 0.5,
+   "unit": "g",
+   "described": "1/4 tsp",
+   "t": null
+  }
+ ]
+}

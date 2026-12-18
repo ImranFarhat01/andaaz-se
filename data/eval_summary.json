@@ -11,12 +11,12 @@
     "clips": 3
    },
    "test": {
-    "recall_pct": 84.0,
-    "precision_pct": 68.9,
-    "amount_coverage_pct": 47.9,
+    "recall_pct": 75.3,
+    "precision_pct": 74.3,
+    "amount_coverage_pct": 35.2,
     "median_abs_err_pct": 0.0,
-    "within_25pct": 65.2,
-    "clips": 5
+    "within_25pct": 64.0,
+    "clips": 6
    }
   },
   "no_join": {
@@ -30,12 +30,12 @@
     "clips": 3
    },
    "test": {
-    "recall_pct": 80.0,
-    "precision_pct": 66.7,
-    "amount_coverage_pct": 35.4,
-    "median_abs_err_pct": 50.0,
-    "within_25pct": 47.1,
-    "clips": 5
+    "recall_pct": 72.6,
+    "precision_pct": 72.6,
+    "amount_coverage_pct": 26.8,
+    "median_abs_err_pct": 33.3,
+    "within_25pct": 47.4,
+    "clips": 6
    }
   },
   "no_alternatives": {
@@ -49,12 +49,12 @@
     "clips": 3
    },
    "test": {
-    "recall_pct": 84.0,
-    "precision_pct": 67.7,
-    "amount_coverage_pct": 47.9,
+    "recall_pct": 75.3,
+    "precision_pct": 71.4,
+    "amount_coverage_pct": 35.2,
     "median_abs_err_pct": 0.0,
-    "within_25pct": 65.2,
-    "clips": 5
+    "within_25pct": 64.0,
+    "clips": 6
    }
   },
   "no_upgrade": {
@@ -68,12 +68,12 @@
     "clips": 3
    },
    "test": {
-    "recall_pct": 84.0,
-    "precision_pct": 68.9,
-    "amount_coverage_pct": 41.7,
-    "median_abs_err_pct": 5.0,
-    "within_25pct": 65.0,
-    "clips": 5
+    "recall_pct": 75.3,
+    "precision_pct": 74.3,
+    "amount_coverage_pct": 29.6,
+    "median_abs_err_pct": 0.0,
+    "within_25pct": 66.7,
+    "clips": 6
    }
   },
   "plus_estimates": {
@@ -87,12 +87,12 @@
     "clips": 3
    },
    "test": {
-    "recall_pct": 84.0,
-    "precision_pct": 68.9,
-    "amount_coverage_pct": 52.1,
+    "recall_pct": 75.3,
+    "precision_pct": 74.3,
+    "amount_coverage_pct": 38.0,
     "median_abs_err_pct": 0.0,
-    "within_25pct": 68.0,
-    "clips": 5
+    "within_25pct": 66.7,
+    "clips": 6
    }
   }
  },
@@ -124,6 +124,11 @@
     "clip": "gond_pak",
     "title": "Gond pak",
     "url": "https://youtu.be/qdUZUE_cqEw"
+   },
+   {
+    "clip": "plum_cake",
+    "title": "Eggless Christmas plum cake",
+    "url": "https://youtu.be/n3KHtEVimes"
    },
    {
     "clip": "ragi_laddoo",

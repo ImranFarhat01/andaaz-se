@@ -221,6 +221,15 @@ The dictionary was extended after seeing this clip's misses, so its second row i
 
 On clip 6, ghee (एक चम्मच, 13.5 g) is exact. Cardamom powder is missed. Fennel, oil, sugar and water are extras the cook mentions in passing. The typical-amount range failed: with no til-laddoo data it matched "alsi ke laddoo", scaled from the ghee and suggested 22–38 g jaggery against about 210 g in the description. That is why ranges are only ever shown as "usually", never as the amount.
 
+**Fresh held-out clip #9** (eggless Christmas plum cake, 23 ingredients), scored with no tuning. Caveats: YouTube marks the video "Auto-dubbed", so the Hindi may be a machine dub; nutmeg is listed twice (summed) and "cashews, almonds" share one amount (split evenly).
+
+| Clips | Recall | Precision | Amount coverage | Median error | Within ±25% |
+| --- | --- | --- | --- | --- | --- |
+| Clip 9 alone | 57% | 100% | 9% | 17% | 50% |
+| All held-out (clips 4 to 9) | 75% | 74% | 35% | 0% | 64% |
+
+Everything it listed is in the recipe (no extras), and sugar (½ cup) is exact. It misses bakery ingredients the dictionary doesn't have yet (tutti frutti, cranberries, figs, apricots, blueberries, brown sugar, vanilla, orange juice). Amounts are lost where the cook gives one amount for a group ("ये सारी चीजें 1/4 कप") and where milk is added in two parts (½ + ¼ cup; we report ½).
+
 **Three general fixes (18 Dec), then fresh held-out clip #8** (gond pak, 8 ingredients). After clips 6 and 7 we changed three things that apply to every recipe: a weight the cook says next to a cup ("आधा कप तिल, वजन में 80 ग्राम") now wins; "का आता" is read as आटा (flour); and "usually X–Y g" ranges need a distinctive dish name and a main ingredient to scale from. The tuning-set numbers did not move. Clips 6 and 7 are no longer fully held-out, so clip 8 was scored only after the fixes:
 
 | Clips | Recall | Precision | Amount coverage | Median error | Within ±25% |
