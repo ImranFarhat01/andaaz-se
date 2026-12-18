@@ -1,0 +1,14 @@
+{
+ "clip": "til_laddoo",
+ "group": "youtube_measured",
+ "split": "test",
+ "url": "https://youtu.be/b5bd57OPBZA",
+ "title": "Til ke laddoo",
+ "source": "Held-out test clip #6: parser NOT tuned on it. Amounts from the video description (1½ cups sesame, 1 tbsp ghee, 1¼ cups grated jaggery, 1 tsp cardamom powder) converted with the standard sizes and densities in data/units.json and andaaz/ingredients.py. Timestamps not labelled.",
+ "ingredients": [
+  {"name": "sesame seeds", "amount": 198.0, "unit": "g", "described": "Sesame seeds – 1½ cups", "t": null},
+  {"name": "ghee", "amount": 13.5, "unit": "g", "described": "Ghee – 1 tbsp", "t": null},
+  {"name": "jaggery", "amount": 210.0, "unit": "g", "described": "Jaggery grated – 1¼ cup", "t": null},
+  {"name": "cardamom powder", "amount": 2.0, "unit": "g", "described": "Cardamom powder – 1 tsp", "t": null}
+ ]
+}

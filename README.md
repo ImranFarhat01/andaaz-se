@@ -212,6 +212,15 @@ The dictionary was extended after seeing this clip's misses, so its second row i
 | Clip 5 alone | 88% | 71% | 67% | 53% | 40% |
 | All held-out (clips 4 + 5) | 87% | 76% | 43% | 53% | 42% |
 
+**Fresh held-out clip #6** (til ke laddoo, 4 ingredients), scored with no tuning. The cook says almost no amounts out loud, so it tests the "usually X–Y g" ranges:
+
+| Clips | Recall | Precision | Amount coverage | Median error | Within ±25% |
+| --- | --- | --- | --- | --- | --- |
+| Clip 6 alone | 75% | 43% | 25% | 0% | 100% |
+| All held-out (clips 4 + 5 + 6) | 85% | 71% | 41% | 50% | 46% |
+
+On clip 6, ghee (एक चम्मच, 13.5 g) is exact. Cardamom powder is missed. Fennel, oil, sugar and water are extras the cook mentions in passing. The typical-amount range failed: with no til-laddoo data it matched "alsi ke laddoo", scaled from the ghee and suggested 22–38 g jaggery against about 210 g in the description. That is why ranges are only ever shown as "usually", never as the amount.
+
 What went wrong on clip 5, in order of impact:
 - **A spoon with no number** ("छोटी चम्मच हींग", "छोटी चम्मच अजवाइन") is read as 1 tsp, but the description says 1/4 tsp, so it is off by 300%. These should be marked *low* confidence instead of medium.
 - **Two recipes in one video.** Makka flour (1/4 cup in the saag, 2 cups in the roti) and salt (1 tsp and 1/2 tsp) are each counted once, so only one portion is found.
