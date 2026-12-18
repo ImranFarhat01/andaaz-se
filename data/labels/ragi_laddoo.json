@@ -1,0 +1,18 @@
+{
+ "clip": "ragi_laddoo",
+ "group": "youtube_measured",
+ "split": "test",
+ "url": "https://youtu.be/TqftpXbHhdo",
+ "title": "Ragi laddoo",
+ "source": "Held-out test clip #7: parser NOT tuned on it. Grams as written in the video description; nutmeg, dry ginger and cardamom (spoons only) converted with data/units.json and andaaz/ingredients.py densities. Timestamps not labelled.",
+ "ingredients": [
+  {"name": "finger millet flour", "amount": 250.0, "unit": "g", "described": "Ragi flour - 1.5 cup (250 grams)", "t": null},
+  {"name": "ghee", "amount": 50.0, "unit": "g", "described": "Ghee - 1/4 cup (50 grams)", "t": null},
+  {"name": "sesame seeds", "amount": 80.0, "unit": "g", "described": "Sesame Seeds - 1/2 cup (80 grams)", "t": null},
+  {"name": "peanuts", "amount": 80.0, "unit": "g", "described": "Peanuts - 1/2 cup (80 grams) roasted", "t": null},
+  {"name": "jaggery", "amount": 300.0, "unit": "g", "described": "Jaggery - 1.5 cup (300 grams)", "t": null},
+  {"name": "nutmeg", "amount": 2.5, "unit": "g", "described": "Nutmeg - 1 tsp", "t": null},
+  {"name": "dry ginger", "amount": 4.5, "unit": "g", "described": "Dry Ginger - 2 tsp", "t": null},
+  {"name": "cardamom", "amount": 2.0, "unit": "g", "described": "Cardamom - 1 tsp, crushed", "t": null}
+ ]
+}

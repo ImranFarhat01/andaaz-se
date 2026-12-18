@@ -221,6 +221,15 @@ The dictionary was extended after seeing this clip's misses, so its second row i
 
 On clip 6, ghee (एक चम्मच, 13.5 g) is exact. Cardamom powder is missed. Fennel, oil, sugar and water are extras the cook mentions in passing. The typical-amount range failed: with no til-laddoo data it matched "alsi ke laddoo", scaled from the ghee and suggested 22–38 g jaggery against about 210 g in the description. That is why ranges are only ever shown as "usually", never as the amount.
 
+**Fresh held-out clip #7** (ragi laddoo, 8 ingredients, grams in the description), scored with no tuning:
+
+| Clips | Recall | Precision | Amount coverage | Median error | Within ±25% |
+| --- | --- | --- | --- | --- | --- |
+| Clip 7 alone | 75% | 60% | 63% | 16% | 80% |
+| All held-out (clips 4 to 7) | 83% | 69% | 45% | 18% | 56% |
+
+On clip 7, ghee, sesame, peanuts, jaggery and cardamom get amounts, 4 of 5 within ±25%. Ragi is found but its amount is lost because the captions write आटा as "आता". Nutmeg is captioned as "नेट पाउडर": the caption review flags that line, so one tap fixes it. Dry ginger is missed. The cook also says grams ("वजन में 80 ग्राम") next to cups, and the parser still uses the cup.
+
 What went wrong on clip 5, in order of impact:
 - **A spoon with no number** ("छोटी चम्मच हींग", "छोटी चम्मच अजवाइन") is read as 1 tsp, but the description says 1/4 tsp, so it is off by 300%. These should be marked *low* confidence instead of medium.
 - **Two recipes in one video.** Makka flour (1/4 cup in the saag, 2 cups in the roti) and salt (1 tsp and 1/2 tsp) are each counted once, so only one portion is found.

@@ -29,7 +29,7 @@ Videos are referenced by link only. Captions are not stored in the repo; downloa
 ## 2. Tuning set and held-out test set
 
 - **Tuning set (3 clips):** the parser was developed while looking at these. Numbers on them are training numbers.
-- **Held-out test set (3 clips so far):** labelled and scored **before** any change made because of them. After a held-out clip is scored, its failures may guide fixes, but those fixes are then judged on *new* clips. The README says when a number is no longer fully held-out.
+- **Held-out test set (4 clips so far):** labelled and scored **before** any change made because of them. After a held-out clip is scored, its failures may guide fixes, but those fixes are then judged on *new* clips. The README says when a number is no longer fully held-out.
 
 ## 3. Metrics
 
@@ -58,15 +58,15 @@ Scoring is plain code in `andaaz/eval.py` and is itself unit-tested (`tests/test
 | − taking a later, more specific mention | 100% | 83% | 37% | 0% | 100% |
 | + typical amounts from published recipes | 100% | 83% | 95% | 1% | 61% |
 
-**Held-out test set (3 clips)**
+**Held-out test set (4 clips)**
 
 | Variant | Recall | Precision | Coverage | Median error | Within ±25% |
 | --- | --- | --- | --- | --- | --- |
-| Full parser (what the app runs) | 85% | 71% | 41% | 50% | 46% |
-| − joining words across caption line breaks | 79% | 69% | 34% | 56% | 36% |
-| − skipping alternatives and negations | 85% | 69% | 41% | 50% | 46% |
-| − taking a later, more specific mention | 85% | 71% | 38% | 34% | 50% |
-| + typical amounts from published recipes | 85% | 71% | 56% | 53% | 44% |
+| Full parser (what the app runs) | 83% | 69% | 45% | 18% | 56% |
+| − joining words across caption line breaks | 79% | 67% | 38% | 56% | 40% |
+| − skipping alternatives and negations | 83% | 67% | 45% | 18% | 56% |
+| − taking a later, more specific mention (first mention only) | 83% | 69% | 40% | 18% | 56% |
+| + typical amounts from published recipes  | 83% | 69% | 58% | 18% | 52% |
 
 What this shows:
 
@@ -78,7 +78,8 @@ What this shows:
 ## 5. Known limits
 
 - **Typical amounts can pick the wrong dish.** On held-out clip 6 (til ke laddoo) no til-laddoo range exists, so the app matched "alsi ke laddoo" and scaled from 1 tbsp ghee: it suggested jaggery 22–38 g, while the description says about 210 g. Estimates must only scale from a main ingredient and only for a dish whose name matches.
-- Six labelled clips is small. Each new held-out clip moves the numbers by several points.
+- **The cook says grams next to cups.** Clip 7 says "आधा कप तिल, वजन में 80 ग्राम"; the parser uses the cup (66 g) instead of the stated 80 g.
+- Seven labelled clips is small. Each new held-out clip moves the numbers by several points.
 - YouTube auto-captions mishear words ("हेल्दी" → "हल्दी"). The app flags these for the user to fix, but scoring uses the raw captions.
 - When a cook says a spoon with no number ("छोटी चम्मच हींग"), the app assumes one and marks it low confidence. Clip 5 shows this is often a ¼ or ½ spoon.
 - Descriptions are written after filming and are sometimes rounder than what was actually added.
