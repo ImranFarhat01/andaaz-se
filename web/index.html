@@ -262,6 +262,44 @@ svg.i.s { width: 18px; height: 18px; }
 .cook > footer { display: flex; justify-content: space-between; gap: 12px; padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
 .cook > footer .btn { height: 48px; border-radius: 24px; padding: 0 24px; font-size: 16px; }
 @media (max-width: 600px) { .cook > footer .btn { flex: 1; justify-content: center; } }
+.ask { border-top: 1px dashed var(--line); padding-top: 10px; }
+.ask p { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+.ask .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.ask .opts button { border: 1px solid var(--bg3); background: var(--bg); color: var(--ink); border-radius: 14px; height: 28px; padding: 0 10px; font: 500 12px/1 var(--sans); cursor: pointer; }
+.ask .opts button:hover { background: var(--hover); }
+.ask .opts button[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.est { font-size: 12px; color: var(--ink2); }
+.est b { color: var(--ink); }
+.badge.you { color: #fff; background: #1C7ED6; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 12px; color: var(--ink2); margin: -4px 0 14px; }
+.hints { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.hint { background: var(--bg2); border-radius: 12px; padding: 4px 10px; font-size: 12px; font-weight: 500; }
+.checkpoint { margin-top: 8px; font-size: 13px; color: var(--high); font-weight: 600; }
+.step .edit { border: 0; background: transparent; color: var(--ink2); font: 500 12px/1 var(--sans); cursor: pointer; padding: 6px; border-radius: 6px; }
+.step .edit:hover { background: var(--hover); color: var(--ink); }
+.step textarea { width: 100%; min-height: 70px; font: 400 15px/1.5 var(--sans); color: var(--ink); background: var(--bg); border: 1px solid var(--focus); border-radius: 8px; padding: 8px; }
+.edited { font-size: 11px; color: var(--ink2); margin-left: 6px; }
+.alert { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--medium-bg); color: var(--ink); border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
+.alert b { color: var(--medium); }
+.caps { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.cap { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.cap .why { font-size: 12px; color: var(--ink2); margin: 0 0 8px; }
+.cap input { width: 100%; height: 40px; border: 1px solid var(--bg3); border-radius: 8px; padding: 0 10px; font: 400 16px/1 var(--deva); color: var(--ink); background: var(--bg); }
+.cap input.changed { border-color: var(--focus); background: var(--brand-soft); }
+.cap .sug { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center; font-size: 12px; color: var(--ink2); }
+.cap mark { background: var(--medium-bg); color: var(--ink); padding: 0 3px; border-radius: 3px; }
+.acc { width: 100%; border-collapse: collapse; font-size: 14px; margin: 10px 0 18px; }
+.acc th, .acc td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.acc th { font-size: 12px; color: var(--ink2); font-weight: 600; }
+.acc td.n { font-variant-numeric: tabular-nums; font-weight: 600; }
+.acc tr.main td { background: var(--brand-soft); }
+.bigstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0 18px; }
+.bigstats div { background: var(--bg2); border-radius: 12px; padding: 14px; }
+.bigstats b { font: 800 28px/1 var(--sans); display: block; }
+.bigstats span { font-size: 12px; color: var(--ink2); }
+.timer { display: inline-flex; align-items: center; gap: 10px; margin-right: 12px; }
+.timer b { font: 800 28px/1 var(--sans); font-variant-numeric: tabular-nums; }
+.cook .checkpoint { font-size: 18px; margin: 0 0 18px; }
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
 @media print {
@@ -396,7 +434,11 @@ svg.i.s { width: 18px; height: 18px; }
         <li><b>Write the method.</b> The cook's own words become numbered steps; an English version is written from them.</li>
         <li><b>Show the proof.</b> Every amount and step links to the second it was said, with a confidence level.</li>
       </ol>
-      <p>Measured on held-out videos the parser never saw: see the accuracy tables in the <a href="https://github.com/ImranFarhat01/andaaz-se#evaluation" target="_blank" rel="noopener" style="color:var(--link)">README</a>.</p>
+    </div>
+    <div class="card" style="max-width: 960px; margin-top: 16px">
+      <h2>How accurate is it?</h2>
+      <p>Measured against the amounts written in each video's description. Held-out videos were scored before any change was made for them.</p>
+      <div id="acc"><p class="empty">Loading…</p></div>
     </div>
   </section>
 </main>
@@ -437,6 +479,13 @@ const COLORS = ["#E8590C", "#2F7A4A", "#7048E8", "#1C7ED6", "#C2255C", "#0C8599"
 const colorFor = (s) => COLORS[[...String(s || "?")].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
 let current = null, list = [], factor = 1, tab = "ingredients", filter = "all", cookAt = 0, activeStep = -1;
 let lang = store.get("andaaz-lang") === "en" ? "en" : "hi";
+const jget = (k) => { try { return JSON.parse(store.get(k) || "{}"); } catch { return {}; } };
+let kitchen = jget("andaaz-kitchen");          // {katori: 200, ...} ml, remembered for every recipe
+let answers = jget("andaaz-answers");          // {recipeId: {ingredientKey: {type, value}}}
+let stepEdits = jget("andaaz-step-edits");     // {recipeId: {stepIndex: {hi, en}}}
+const saveState = () => { store.set("andaaz-kitchen", JSON.stringify(kitchen)); store.set("andaaz-answers", JSON.stringify(answers));
+  store.set("andaaz-step-edits", JSON.stringify(stepEdits)); };
+let accuracy = null;
 
 /* ---------- small helpers ---------- */
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 2200); }
@@ -445,12 +494,23 @@ function setStatus(msg, kind = "") {
   $("status").innerHTML = msg ? (kind === "busy" ? `<span class="spinner" aria-hidden="true"></span>` : "") + `<span>${esc(msg)}</span>` : "";
 }
 function loading(on) { const p = $("progress"); p.className = "progress" + (on ? " on" : " done"); if (!on) setTimeout(() => (p.className = "progress"), 700); }
+function effective(i) {
+  /* the video's amount, adjusted by the user's answers: spoon count, kitchen size, or "how much" */
+  const a = (answers[current?.id] || {})[i.key];
+  if (a?.type === "amount") return { v: a.value, you: true };
+  if (i.amount == null) return { v: null };
+  let v = i.amount, you = false;
+  if (a?.type === "count") { v *= a.value; you = true; }
+  if (i.unit_ml && kitchen[i.unit]) { v *= kitchen[i.unit] / i.unit_ml; you = true; }
+  return { v, you };
+}
 function amountText(i, f = factor) {
-  if (i.amount == null) return i.phrase ? "to taste" : "not said";
-  const v = i.amount * f, big = { g: "kg", ml: "L" }[i.amount_unit];
+  const e = effective(i);
+  if (e.v == null) return i.phrase ? "to taste" : "not said";
+  const v = e.v * f, big = { g: "kg", ml: "L" }[i.amount_unit || "g"];
   if (big && v >= 1000) return `${Math.round(v / 100) / 10} ${big}`;
   const n = v >= 100 ? Math.round(v / 5) * 5 : v >= 10 ? Math.round(v) : Math.round(v * 10) / 10;
-  return `${n} ${i.amount_unit}`;
+  return `${n} ${i.amount_unit || "g"}`;
 }
 const thumb = (id) => YT_ID.test(id || "") ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : "";
 const isMine = (id) => /^(rec|upload)-/.test(id || "");
@@ -556,14 +616,39 @@ async function openRecipe(id) {
   catch (err) { $("v-watch").innerHTML = ""; setStatus(err.message, "error"); }
   finally { loading(false); }
 }
+function askBlock(i) {
+  const q = i.ask; if (!q) return "";
+  const a = (answers[current.id] || {})[i.key];
+  const pressed = (o) => q.type === "size" ? kitchen[q.unit] === o.value : a?.type === q.type && a.value === o.value;
+  const opts = q.options.map((o) => `<button type="button" data-ans="${esc(i.key)}" data-atype="${q.type}" data-unit="${esc(q.unit || "")}" data-val="${o.value}" aria-pressed="${pressed(o)}">${esc(o.label)}</button>`);
+  if (q.type === "amount" && i.estimate) {
+    const mid = Math.round((i.estimate.low + i.estimate.high) / 2);
+    opts.push(`<button type="button" data-ans="${esc(i.key)}" data-atype="amount" data-val="${mid}" aria-pressed="${a?.value === mid}">Typical ≈ ${mid} ${esc(i.estimate.unit)}</button>`);
+  }
+  return `<div class="ask"><p>${esc(q.q)}${q.type === "size" ? " <span class='est'>(remembered for all recipes)</span>" : ""}</p><div class="opts">${opts.join("")}</div></div>`;
+}
 function ingCard(i) {
   const label = { high: "High", medium: "Medium", low: "Low" }[i.confidence] || i.confidence;
+  const e = effective(i);
   return `<li class="ing">
     <div class="r1"><h4>${esc(i.name)}<small lang="hi">${esc(i.name_hi)}</small></h4>
-      <span class="amt${i.amount == null ? " none" : ""}">${esc(amountText(i))}</span></div>
+      <span class="amt${e.v == null ? " none" : ""}">${esc(amountText(i))}</span></div>
     ${i.phrase ? `<div class="quote" lang="hi">“${esc(i.phrase)}”</div>` : `<div class="quote none">Named or shown, no amount said</div>`}
-    <div class="r2"><span class="badge ${esc(i.confidence)}" title="${esc(i.why)}">${esc(label)}</span>${tsBtn(i.t, i.name)}</div></li>`;
+    ${i.estimate ? `<div class="est">Usually <b>${i.estimate.low}–${i.estimate.high} ${esc(i.estimate.unit)}</b> · ${esc(i.estimate.basis)}</div>` : ""}
+    ${askBlock(i)}
+    <div class="r2"><span>${e.you ? `<span class="badge you" title="Adjusted with your answer">Your kitchen</span> ` : ""}<span class="badge ${esc(i.confidence)}" title="${esc(i.why)}">${esc(label)}</span></span>${tsBtn(i.t, i.name)}</div></li>`;
 }
+function hintChips(s) {
+  const h = s.hints || {}, hi = lang === "hi", out = [];
+  if (h.minutes) out.push(`<span class="hint">⏱ ${h.minutes} ${hi ? "मिनट" : "min"}</span>`);
+  if (h.heat) out.push(`<span class="hint">🔥 ${esc(hi ? h.heat_hi : `${h.heat} heat`)}</span>`);
+  if (h.look_for) out.push(`<span class="hint">👀 ${esc(hi ? h.look_for_hi : h.look_for)}</span>`);
+  const until = h.look_for ? (hi ? h.look_for_hi : h.look_for) : h.minutes ? (hi ? `करीब ${h.minutes} मिनट बाद` : `after about ${h.minutes} minutes`) : "";
+  return (out.length ? `<div class="hints">${out.join("")}</div>` : "")
+    + (until ? `<div class="checkpoint">✓ ${hi ? "आगे तब बढ़ें जब:" : "Move on when:"} ${esc(until)}</div>` : "");
+}
+const stepText = (s, k) => { const e = (stepEdits[current.id] || {})[k]; return (e && e[lang]) || (lang === "hi" ? s.hi : s.en); };
+const isEdited = (k) => Boolean(((stepEdits[current.id] || {})[k] || {})[lang]);
 const tsBtn = (t, label) => t == null || !YT_ID.test(current?.video?.id || "") ? "" :
   `<button type="button" class="ts" data-t="${Number(t)}" aria-label="Play ${esc(label)} at ${fmtT(t)}">${PLAY}${fmtT(t)}</button>`;
 function methodBlock() {
@@ -573,8 +658,9 @@ function methodBlock() {
   return `<div class="tabhead"><span>${steps.length} ${lang === "hi" ? "स्टेप्स, वीडियो में बोले गए शब्दों से" : "steps, from what the cook said"}</span>
       <div class="seg" role="group" aria-label="Language of the method">
         <button type="button" data-lang="hi" aria-pressed="${lang === "hi"}" lang="hi">हिंदी</button><button type="button" data-lang="en" aria-pressed="${lang === "en"}">English</button></div></div>
-    <ol class="steps">${steps.map((s, k) => `<li class="step"><span class="n">${k + 1}</span>
-      <div>${lang === "hi" ? `<p lang="hi">${esc(s.hi)}</p>` : `<p>${esc(s.en)}</p>`}</div><div>${tsBtn(s.t, `step ${k + 1}`)}</div></li>`).join("")}</ol>
+    <ol class="steps">${steps.map((s, k) => `<li class="step" data-step="${k}"><span class="n">${k + 1}</span>
+      <div><p ${lang === "hi" ? 'lang="hi"' : ""}>${esc(stepText(s, k))}${isEdited(k) ? '<span class="edited">(edited by you)</span>' : ""}</p>${hintChips(s)}</div>
+      <div>${tsBtn(s.t, `step ${k + 1}`)}<button type="button" class="edit" data-edit="${k}" aria-label="Edit step ${k + 1}">Edit</button></div></li>`).join("")}</ol>
     <p class="note">${lang === "hi" ? "ये स्टेप्स वीडियो की आवाज़ से अपने-आप बने हैं।" : auto ? "English steps are written automatically from the Hindi steps by simple rules, so they are short and plain." : "English steps are machine-translated from the Hindi steps."}</p>`;
 }
 function drawWatch() {
@@ -600,32 +686,69 @@ function drawWatch() {
           <button type="button" class="btn round" id="dljson" title="Download JSON" aria-label="Download JSON"><svg class="i" viewBox="0 0 24 24"><path d="M5 20h14v-2H5zm7-2 5-5h-3V4h-4v9H7z"/></svg></button>
         </div>
       </div>
+      ${(r.caption_flags || []).length && !(r.meta || {}).corrected_lines ? `<div class="alert"><span><b>${r.caption_flags.length} caption lines may be misheard.</b> Fixing them first makes the amounts more accurate.</span><button type="button" class="btn" data-tabbtn="captions">Review captions</button></div>` : ""}
       <div class="desc">
-        <div class="line"><span>${n} ingredients</span><span>${measured} with amounts</span><span>${steps.length} steps</span><span>${r.meta?.speech === "whisper" ? "Whisper speech-to-text" : "From Hindi captions"}</span></div>
+        <div class="line"><span>${n} ingredients</span>${r.dish ? `<span>Dish: ${esc(r.dish)}</span>` : ""}${(r.meta || {}).corrected_lines ? `<span>${r.meta.corrected_lines} captions fixed by you</span>` : ""}<span>${measured} with amounts</span><span>${steps.length} steps</span><span>${r.meta?.speech === "whisper" ? "Whisper speech-to-text" : "From Hindi captions"}</span></div>
         <div class="meters">
           <div class="meter"><b>${pct(measured)}%</b><span>have an amount</span><div class="bar"><i style="width:${pct(measured)}%"></i></div></div>
           <div class="meter"><b>${pct(sure)}%</b><span>medium or high confidence</span><div class="bar"><i style="width:${pct(sure)}%"></i></div></div>
           <div class="meter"><b>${r.ingredients.filter((i) => i.t != null).length}</b><span>linked to a moment</span><div class="bar"><i style="width:${pct(r.ingredients.filter((i) => i.t != null).length)}%"></i></div></div>
         </div>
+        <p>${accLine()} <a href="#/how" style="color:var(--link)">How we measured this</a></p>
       </div>
       <div class="tabs" role="tablist" aria-label="Recipe">
         <button type="button" role="tab" id="t-ingredients" aria-controls="p-ingredients" aria-selected="${tab === "ingredients"}" data-tabbtn="ingredients">Ingredients</button>
         <button type="button" role="tab" id="t-method" aria-controls="p-method" aria-selected="${tab === "method"}" data-tabbtn="method">${lang === "hi" ? "विधि" : "Method"}</button>
+        <button type="button" role="tab" id="t-captions" aria-controls="p-captions" aria-selected="${tab === "captions"}" data-tabbtn="captions">Captions${(r.caption_flags || []).length ? ` (${r.caption_flags.length})` : ""}</button>
       </div>
       <div role="tabpanel" id="p-ingredients" aria-labelledby="t-ingredients" data-tab ${tab === "ingredients" ? "" : "hidden"}>
-        <div class="tabhead"><span>${factor === 1 ? "As cooked in the video." : `Scaled ×${factor === 0.5 ? "½" : factor}.`} Press ▶ to hear each amount.</span></div>
+        <div class="tabhead"><span>${factor === 1 ? "As cooked in the video." : `Scaled ×${factor === 0.5 ? "½" : factor}.`} Answer a question on a card to match your own kitchen.</span></div>
+        <div class="key" aria-label="How to read this recipe"><b>How to read:</b>
+          <span><span class="badge high">High</span> said and seen</span><span><span class="badge medium">Medium</span> said once</span>
+          <span><span class="badge low">Low</span> vague or not said</span><span><span class="badge you">Your kitchen</span> your answer</span>
+          <span>🗣 the cook's words</span><span>▶ hear it</span></div>
         <ul class="ings">${r.ingredients.map(ingCard).join("")}</ul>
       </div>
       <div role="tabpanel" id="p-method" aria-labelledby="t-method" data-tab ${tab === "method" ? "" : "hidden"}>${methodBlock()}</div>
+      <div role="tabpanel" id="p-captions" aria-labelledby="t-captions" data-tab ${tab === "captions" ? "" : "hidden"}>${captionsBlock()}</div>
     </div>
     <aside>
       ${steps.length ? `<section class="panel chapters-panel" aria-label="Steps"><header><b>${lang === "hi" ? "स्टेप्स" : "Steps"}</b><span>${steps.length} chapters</span></header>
-        <ol class="chapters">${steps.map((s, k) => `<li><button type="button" data-chapter="${k}" aria-current="${k === activeStep}"><span class="t">${fmtT(s.t)}</span><span class="c" ${lang === "hi" ? 'lang="hi"' : ""}>${k + 1}. ${esc(lang === "hi" ? s.hi : s.en)}</span></button></li>`).join("")}</ol></section>` : ""}
+        <ol class="chapters">${steps.map((s, k) => `<li><button type="button" data-chapter="${k}" aria-current="${k === activeStep}"><span class="t">${fmtT(s.t)}</span><span class="c" ${lang === "hi" ? 'lang="hi"' : ""}>${k + 1}. ${esc(stepText(s, k))}</span></button></li>`).join("")}</ol></section>` : ""}
       <section class="more-panel"><div class="more" id="more"></div></section>
     </aside>
   </div>`;
   drawMore();
   document.title = `${r.title || "Recipe"} · Andaaz Se`;
+}
+function captionsBlock() {
+  const flags = current.caption_flags || [];
+  if (!current.transcript) return `<p class="empty">Captions aren't saved for this recipe. Measure it again to review them.</p>`;
+  const mark = (text, word) => esc(text).replace(esc(word), `<mark>${esc(word)}</mark>`);
+  return `<div class="tabhead"><span>${flags.length ? `${flags.length} lines that speech-to-text often gets wrong. Fix any that are wrong, then press <b>Update recipe</b>.` : "No doubtful lines found. You can still fix any line below."}</span>
+      <button type="button" class="btn brand" id="capsave">Update recipe</button></div>
+    <ul class="caps">${(flags.length ? flags : current.transcript.segments.slice(0, 30).map((sg, k) => ({ seg: k, t: sg.t, text: sg.text, word: "", suggestions: [], reason: "" }))).map((f) => `
+      <li class="cap">
+        <p class="why">${fmtT(f.t)} · ${esc(f.reason)} ${f.word ? `Heard: <mark lang="hi">${esc(f.word)}</mark>` : ""}</p>
+        <input type="text" lang="hi" data-seg="${f.seg}" data-orig="${esc(current.transcript.segments[f.seg].text)}" value="${esc(current.transcript.segments[f.seg].text)}" aria-label="Caption line at ${fmtT(f.t)}">
+        <div class="sug">${f.suggestions.length ? `Replace “${esc(f.word)}” with:` : ""}${f.suggestions.map((g) => `<button type="button" class="btn small" data-seg="${f.seg}" data-from="${esc(f.word)}" data-to="${esc(g)}" lang="hi">${esc(g)}</button>`).join("")}${tsBtn(f.t, "this line")}</div>
+      </li>`).join("")}</ul>`;
+}
+function accLine() {
+  const t = accuracy?.variants?.full?.test;
+  return t ? `On videos it never saw before, Andaaz Se found <b>${Math.round(t.recall_pct)}%</b> of ingredients and gave <b>${Math.round(t.within_25pct)}%</b> of amounts within ±25%.` : "";
+}
+async function loadAccuracy() { try { accuracy = await api("/api/accuracy"); } catch { accuracy = null; } drawHow(); }
+function drawHow() {
+  const el = $("acc"); if (!el || !accuracy?.variants) return;
+  const v = accuracy.variants, cols = [["recall_pct", "Ingredients found"], ["precision_pct", "Correct items"], ["amount_coverage_pct", "Amounts given"], ["median_abs_err_pct", "Median error"], ["within_25pct", "Within ±25%"]];
+  const table = (split) => `<table class="acc"><thead><tr><th>${split === "test" ? "Held-out videos" : "Tuning videos"}</th>${cols.map(([, l]) => `<th>${l}</th>`).join("")}</tr></thead><tbody>
+    ${Object.entries(v).filter(([, x]) => x[split]).map(([k, x]) => `<tr class="${k === "full" ? "main" : ""}"><td>${esc(x.label)}</td>${cols.map(([c]) => `<td class="n">${x[split][c] == null ? "–" : Math.round(x[split][c]) + "%"}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  const t = v.full.test || {};
+  el.innerHTML = `<div class="bigstats"><div><b>${Math.round(t.recall_pct)}%</b><span>ingredients found (held-out)</span></div><div><b>${Math.round(t.within_25pct)}%</b><span>amounts within ±25%</span></div>
+    <div><b>${(accuracy.clips?.test || []).length}</b><span>held-out videos, never tuned on</span></div><div><b>${(accuracy.clips?.tuning || []).length}</b><span>tuning videos</span></div></div>
+    ${table("test")}${table("tuning")}
+    <p class="note">Each row switches one part of the parser off (−) or adds one (+), to show what it contributes. Ground truth is the measured amounts in each video's description. Full method: <a href="https://github.com/ImranFarhat01/andaaz-se/blob/main/docs/EVALUATION.md" target="_blank" rel="noopener" style="color:var(--link)">EVALUATION.md</a>.</p>`;
 }
 function drawMore() {
   const el = $("more"); if (!el) return;
@@ -648,9 +771,39 @@ $("v-watch").addEventListener("click", (e) => {
   if (b.dataset.f) { factor = Number(b.dataset.f); keep(); return document.querySelector(`[data-f="${b.dataset.f}"]`)?.focus(); }
   if (b.dataset.lang) { lang = b.dataset.lang; store.set("andaaz-lang", lang); keep(); return document.querySelector(`[data-lang="${lang}"]`)?.focus(); }
   if (b.dataset.tabbtn) { tab = b.dataset.tabbtn; keep(); return $(`t-${tab}`)?.focus(); }
+  if (b.dataset.ans) {
+    const key = b.dataset.ans, type = b.dataset.atype, val = Number(b.dataset.val);
+    if (type === "size") { kitchen[b.dataset.unit] = kitchen[b.dataset.unit] === val ? undefined : val; toast(`Saved: your ${b.dataset.unit} holds ${val} ml`); }
+    else { const r = (answers[current.id] = answers[current.id] || {}); r[key] = r[key]?.value === val ? undefined : { type, value: val }; }
+    saveState(); keep(); return document.querySelector(`[data-ans="${key}"][data-val="${val}"]`)?.focus();
+  }
+  if (b.dataset.edit != null) {
+    const k = Number(b.dataset.edit), li = b.closest(".step"), s = current.method[k];
+    li.querySelector("div").innerHTML = `<textarea ${lang === "hi" ? 'lang="hi"' : ""} aria-label="Step ${k + 1}">${esc(stepText(s, k))}</textarea>
+      <div class="row" style="margin-top:8px"><button type="button" class="btn brand small" data-savestep="${k}">Save</button><button type="button" class="btn small" data-resetstep="${k}">Reset to the video</button></div>`;
+    return li.querySelector("textarea").focus();
+  }
+  if (b.dataset.savestep != null || b.dataset.resetstep != null) {
+    const k = Number(b.dataset.savestep ?? b.dataset.resetstep), r = (stepEdits[current.id] = stepEdits[current.id] || {});
+    r[k] = { ...(r[k] || {}), [lang]: b.dataset.savestep != null ? b.closest(".step").querySelector("textarea").value.trim() : undefined };
+    saveState(); keep(); toast(b.dataset.savestep != null ? "Step saved on this device" : "Step reset"); return;
+  }
+  if (b.dataset.from) {
+    const input = document.querySelector(`input[data-seg="${b.dataset.seg}"]`);
+    input.value = input.value.replace(b.dataset.from, b.dataset.to); input.classList.toggle("changed", input.value !== input.dataset.orig); return;
+  }
+  if (b.id === "capsave") {
+    const edits = [...document.querySelectorAll(".cap input")].filter((x) => x.value.trim() !== x.dataset.orig).map((x) => ({ seg: Number(x.dataset.seg), text: x.value.trim() }));
+    if (!edits.length) return toast("No changes to apply");
+    b.disabled = true; loading(true);
+    api(`/api/recipes/${encodeURIComponent(current.id)}/captions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ edits }) })
+      .then((r) => { current = r; tab = "ingredients"; keep(); toast(`Recipe updated from ${edits.length} fixed line${edits.length > 1 ? "s" : ""}`); loadList(); })
+      .catch((err) => { toast(err.message); b.disabled = false; }).finally(() => loading(false));
+    return;
+  }
   if (b.id === "cookopen") return openCook(0);
   if (b.id === "copy") {
-    const steps = (current.method || []).map((s, k) => `${k + 1}. ${lang === "hi" ? s.hi : s.en}`);
+    const steps = (current.method || []).map((s, k) => `${k + 1}. ${stepText(s, k)}`);
     const text = `${current.title || "Recipe"}\n\n${lang === "hi" ? "सामग्री" : "Ingredients"}\n`
       + current.ingredients.map((i) => `- ${i.name}${lang === "hi" && i.name_hi ? ` (${i.name_hi})` : ""}: ${amountText(i)}`).join("\n")
       + (steps.length ? `\n\n${lang === "hi" ? "विधि" : "Method"}\n${steps.join("\n")}` : "");
@@ -663,10 +816,12 @@ $("v-watch").addEventListener("click", (e) => {
     a.download = `${current.id || "recipe"}.json`; a.click(); URL.revokeObjectURL(a.href);
   }
 });
-$("v-watch").addEventListener("keydown", (e) => {   // arrow keys move between the two tabs
+$("v-watch").addEventListener("keydown", (e) => {   // arrow keys move between the tabs
   if (!e.target.dataset?.tabbtn || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
-  tab = tab === "ingredients" ? "method" : "ingredients"; drawWatch(); $(`t-${tab}`).focus();
+  const order = ["ingredients", "method", "captions"], i = order.indexOf(tab);
+  tab = order[(i + (e.key === "ArrowRight" ? 1 : 2)) % 3]; drawWatch(); $(`t-${tab}`).focus();
 });
+$("v-watch").addEventListener("input", (e) => { if (e.target.dataset?.orig != null) e.target.classList.toggle("changed", e.target.value !== e.target.dataset.orig); });
 
 /* ---------- cook mode ---------- */
 let lastFocus = null;
@@ -677,13 +832,33 @@ function drawCook() {
   $("cookbar").style.width = `${((cookAt + 1) / steps.length) * 100}%`;
   document.querySelectorAll("[data-clang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.clang === lang)));
   $("cookcard").innerHTML = `<div class="count">${lang === "hi" ? "स्टेप" : "Step"} ${cookAt + 1} / ${steps.length}</div>
-    <p class="text" ${lang === "hi" ? 'lang="hi"' : ""}>${esc(lang === "hi" ? s.hi : s.en)}</p>
+    <p class="text" ${lang === "hi" ? 'lang="hi"' : ""}>${esc(stepText(s, cookAt))}</p>
+    ${hintChips(s).replace('class="hints"', 'class="hints" style="margin-bottom:12px"')}
+    ${s.hints?.minutes ? `<div class="timer" style="margin:6px 0 18px"><button type="button" class="btn" id="timerbtn">${timer.left ? (lang === "hi" ? "टाइमर रोकें" : "Stop timer") : (lang === "hi" ? `${s.hints.minutes} मिनट का टाइमर` : `Start ${s.hints.minutes} min timer`)}</button><b id="timerleft">${timer.left ? fmtT(timer.left) : ""}</b></div>` : ""}
     ${items.length ? `<div class="pills">${items.map((i) => `<span>${esc(i.name)}${i.amount != null ? ` · ${esc(amountText(i))}` : ""}</span>`).join("")}</div>` : ""}
     ${s.t != null && YT_ID.test(current.video?.id || "") ? `<a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${current.video.id}&t=${Math.max(0, Math.floor(s.t) - 2)}s">${PLAY}Watch this step (${fmtT(s.t)})</a>` : ""}`;
   $("cookprev").disabled = cookAt === 0;
   $("cookprev").textContent = lang === "hi" ? "← पिछला" : "← Previous";
   $("cooknext").textContent = cookAt === steps.length - 1 ? (lang === "hi" ? "पूरा हुआ ✓" : "Done ✓") : (lang === "hi" ? "अगला स्टेप →" : "Next step →");
 }
+const timer = { left: 0, h: null };
+function stopTimer() { clearInterval(timer.h); timer.left = 0; }
+function beep() {
+  try { const c = new AudioContext(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination);
+    o.frequency.value = 880; g.gain.value = 0.2; o.start(); setTimeout(() => { o.stop(); c.close(); }, 900); } catch { /* no audio */ }
+  navigator.vibrate?.([300, 150, 300]);
+}
+$("cookcard").addEventListener("click", (e) => {
+  if (e.target.closest("#timerbtn") == null) return;
+  if (timer.left) { stopTimer(); return drawCook(); }
+  timer.left = current.method[cookAt].hints.minutes * 60;
+  timer.h = setInterval(() => {
+    timer.left -= 1;
+    if ($("timerleft")) $("timerleft").textContent = fmtT(timer.left);
+    if (timer.left <= 0) { stopTimer(); beep(); toast(lang === "hi" ? "समय पूरा! अब देखें कि स्टेप पूरा हुआ या नहीं।" : "Time's up! Check the step is done."); if ($("cook").classList.contains("open")) drawCook(); }
+  }, 1000);
+  drawCook();
+});
 function openCook(i) {
   if (!current?.method?.length) return;
   lastFocus = document.activeElement; cookAt = i;
@@ -789,6 +964,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 loadList();
+loadAccuracy();
 route();
 </script>
 </body>

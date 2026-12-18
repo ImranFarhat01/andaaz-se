@@ -11,6 +11,7 @@ import subprocess
 import time
 from pathlib import Path
 
+from . import assist
 from .captions import parse_captions
 from .fusion import finalize
 from .method import build_method
@@ -20,7 +21,7 @@ from .youtube import fetch_captions, video_id
 STORE = Path(os.environ.get("ANDAAZ_STORE", "out/api"))
 TABLE = os.environ.get("ANDAAZ_TABLE")   # set in Lambda by the CDK stack
 # bump when the recipe format changes, so saved recipes are rebuilt instead of served stale
-VERSION = 4   # 2: written method, 3: method polish, 4: same rounding as the table, "X or Y"
+VERSION = 5   # 2: method, 3: polish, 4: rounding, 5: transcript, caption flags, questions, estimates, step hints
 
 
 def _table():
@@ -54,7 +55,27 @@ def recipe_from_transcript(transcript: dict, meta: dict, speech: str = "youtube-
                       "seconds": round(time.time() - t0, 2), "caption_lines": len(transcript["segments"]),
                       "version": VERSION}
     recipe["id"] = meta["id"]
+    recipe["transcript"] = {"segments": [{"t": sg["t"], "end": sg.get("end", sg["t"]), "text": sg["text"]}
+                                         for sg in transcript.get("segments", [])]}
+    recipe["caption_flags"] = assist.caption_flags(transcript)
+    assist.add_questions(recipe)
+    assist.add_estimates(recipe)
     return recipe
+
+
+def correct_captions(rid: str, edits: list) -> dict:
+    """Apply the user's caption fixes and re-read the recipe from the corrected text."""
+    r = get_recipe(rid)
+    if not r or not r.get("transcript"):
+        raise FileNotFoundError("No captions saved for this recipe. Measure it again first.")
+    transcript, n = assist.apply_edits(r["transcript"], edits)
+    if not n:
+        return r
+    fixed = recipe_from_transcript(transcript, {**(r.get("video") or {}), "id": rid, "title": r.get("title")},
+                                   speech=(r.get("meta") or {}).get("speech", "youtube-captions"))
+    fixed["meta"]["corrected_lines"] = n + (r.get("meta") or {}).get("corrected_lines", 0)
+    _save(fixed)
+    return fixed
 
 
 def recipe_from_youtube(url: str) -> dict:

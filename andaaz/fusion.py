@@ -40,6 +40,17 @@ def _video_text(events: list[dict] | None) -> str:
     return "\n".join(json.dumps(e, ensure_ascii=False) for e in events)
 
 
+def _number_said(phrase: str) -> bool:
+    from . import units
+    return any(units._parse_number(t) is not None or t in units.SAWA or t in units.PAUNE
+               for t in units._tokens(phrase or ""))
+
+
+def _unit_ml(unit: str | None) -> float | None:
+    from . import units
+    return units._UNITS.get("volumes_ml", {}).get(unit) if unit else None
+
+
 def confidence(item: dict, measure, events: list[dict] | None) -> tuple[str, str]:
     """high: speech gives a unit and video agrees; medium: one source gives the amount;
     low: vague amount, nothing parsed, or the sources disagree."""
@@ -90,6 +101,12 @@ def finalize(raw: dict, events: list[dict] | None) -> dict:
             "method": m.method,
             "t": it.get("t"), "source": it.get("source"),
             "confidence": conf, "why": why,
+            # for the "ask in three taps" answers, recomputed in the browser
+            "number_said": _number_said(it.get("phrase", "")),
+            "unit_ml": _unit_ml(m.unit) if m.method in ("volume", "volume*density") else None,
+            "density": (1.0 if ing.liquid else ing.density) if ing else None,
         })
+        if items[-1]["unit_ml"] and not items[-1]["number_said"] and conf != "low":
+            items[-1]["confidence"], items[-1]["why"] = "low", f"{m.unit} said, but not how many"
     return {"title": raw.get("title"), "servings": raw.get("servings"),
             "ingredients": items, "steps": raw.get("steps", [])}

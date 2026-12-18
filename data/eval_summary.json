@@ -1,0 +1,130 @@
+{
+ "variants": {
+  "full": {
+   "label": "Full parser (what the app runs)",
+   "tuning": {
+    "recall_pct": 100.0,
+    "precision_pct": 83.3,
+    "amount_coverage_pct": 63.2,
+    "median_abs_err_pct": 0.0,
+    "within_25pct": 91.7,
+    "clips": 3
+   },
+   "test": {
+    "recall_pct": 86.7,
+    "precision_pct": 76.5,
+    "amount_coverage_pct": 42.9,
+    "median_abs_err_pct": 52.8,
+    "within_25pct": 41.7,
+    "clips": 2
+   }
+  },
+  "no_join": {
+   "label": "− joining words across caption line breaks",
+   "tuning": {
+    "recall_pct": 100.0,
+    "precision_pct": 80.0,
+    "amount_coverage_pct": 52.6,
+    "median_abs_err_pct": 0.0,
+    "within_25pct": 60.0,
+    "clips": 3
+   },
+   "test": {
+    "recall_pct": 80.0,
+    "precision_pct": 75.0,
+    "amount_coverage_pct": 35.7,
+    "median_abs_err_pct": 61.1,
+    "within_25pct": 30.0,
+    "clips": 2
+   }
+  },
+  "no_alternatives": {
+   "label": "− skipping alternatives and negations (“या बिना”, “नहीं”)",
+   "tuning": {
+    "recall_pct": 100.0,
+    "precision_pct": 71.4,
+    "amount_coverage_pct": 63.2,
+    "median_abs_err_pct": 0.0,
+    "within_25pct": 91.7,
+    "clips": 3
+   },
+   "test": {
+    "recall_pct": 86.7,
+    "precision_pct": 74.3,
+    "amount_coverage_pct": 42.9,
+    "median_abs_err_pct": 52.8,
+    "within_25pct": 41.7,
+    "clips": 2
+   }
+  },
+  "no_upgrade": {
+   "label": "− taking a later, more specific mention (first mention only)",
+   "tuning": {
+    "recall_pct": 100.0,
+    "precision_pct": 83.3,
+    "amount_coverage_pct": 36.8,
+    "median_abs_err_pct": 0.0,
+    "within_25pct": 100.0,
+    "clips": 3
+   },
+   "test": {
+    "recall_pct": 86.7,
+    "precision_pct": 76.5,
+    "amount_coverage_pct": 39.3,
+    "median_abs_err_pct": 50.0,
+    "within_25pct": 45.5,
+    "clips": 2
+   }
+  },
+  "plus_estimates": {
+   "label": "+ typical amounts from published recipes for unsaid amounts",
+   "tuning": {
+    "recall_pct": 100.0,
+    "precision_pct": 83.3,
+    "amount_coverage_pct": 94.7,
+    "median_abs_err_pct": 0.7,
+    "within_25pct": 61.1,
+    "clips": 3
+   },
+   "test": {
+    "recall_pct": 86.7,
+    "precision_pct": 76.5,
+    "amount_coverage_pct": 57.1,
+    "median_abs_err_pct": 52.8,
+    "within_25pct": 43.8,
+    "clips": 2
+   }
+  }
+ },
+ "clips": {
+  "tuning": [
+   {
+    "clip": "alsi_gond_laddoo",
+    "title": "Alsi (flaxseed) gond laddoo",
+    "url": "https://youtu.be/oaG80upQX5U"
+   },
+   {
+    "clip": "gajar_halwa_kabita",
+    "title": "Gajar ka halwa (serves 4)",
+    "url": "https://youtu.be/Itmgm80jDJA"
+   },
+   {
+    "clip": "thekua_kabita",
+    "title": "Thekua (makes 15)",
+    "url": "https://youtu.be/_rB-5afoj38"
+   }
+  ],
+  "test": [
+   {
+    "clip": "alsi_laddu_v4",
+    "title": "Alsi ke laddu (13-14 laddus)",
+    "url": "https://youtu.be/bv8GhJsomIQ"
+   },
+   {
+    "clip": "sarson_saag_makki_roti",
+    "title": "Sarson ka saag & makke ki roti",
+    "url": "https://youtu.be/scqJKXyc_kI"
+   }
+  ]
+ }
+}

@@ -20,7 +20,11 @@ Built for the WeMakeDevs x AWS Winter Hacks hackathon (Dec 17 to 20, 2026), with
 - **The full written recipe, in Hindi or English.** The cook's own words are cut into numbered steps (हिंदी), each with a ▶ timestamp, and a switch shows them in English with the measured amounts filled in ("Heat ghee (55 g) in a pan").
 - **Proof for every number.** Each amount shows the exact Hindi phrase and a timestamp into the video.
 - **Honest about uncertainty.** Vague amounts ("swaad anusaar") and ingredients that are only shown, never said, are marked low confidence instead of being invented.
-- **Measured accuracy.** A labelled test set with a held-out split, and the numbers below, including what fails.
+- **Fix the captions, fix the recipe.** Auto-captions mishear Hindi (हेल्दी → हल्दी, गुड़ → गोल्ड). Andaaz Se flags likely mistakes, you tap the right word, and the recipe rebuilds.
+- **Three-tap questions for your kitchen.** "How big is your katori?", "how many spoons?", "how much is thoda sa?" One tap each, remembered for every recipe.
+- **Typical amounts when the cook didn't say.** "Usually 7–15 g for gajar halwa with 500 g carrot", scaled from hand-compiled ranges in published recipes (`data/priors.json`), always shown as a range, never as a fact.
+- **Step hints and checkpoints.** Each step shows ⏱ time, 🔥 heat and 👀 what to look for, a "move on when…" line, and cook mode has a built-in timer. Any step can be edited and is kept on your device.
+- **Measured accuracy, inside the app.** A labelled test set with a held-out split and an ablation table (what each part of the parser adds) on the *How it works* page. Method: [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## Architecture
 
@@ -29,7 +33,7 @@ flowchart LR
   U[Browser] -->|HTTPS| APIGW[Amazon API Gateway<br/>HTTP API, throttled]
   APIGW --> L[AWS Lambda<br/>Python 3.12, X-Ray]
   L -->|Hindi captions| YT[(YouTube)]
-  L --> P[Parser + unit conversion<br/>plain Python, 70 tests]
+  L --> P[Parser + unit conversion<br/>plain Python, 76 tests]
   P --> DB[(Amazon DynamoDB<br/>recipes)]
   L --> CW[Amazon CloudWatch<br/>JSON logs, alarms, dashboard]
   CW --> SNS[Amazon SNS<br/>e-mail alerts]
@@ -70,8 +74,10 @@ The page works like a video site: paste a Hindi recipe link in the search bar (o
 | `POST` | `/api/recipes` | `{"url": "<YouTube link>"}` or `{"vtt": "<caption text>", "url"?, "title"?}` → recipe |
 | `GET` | `/api/recipes` | recent recipes |
 | `GET` | `/api/recipes/<id>` | one recipe |
+| `POST` | `/api/recipes/<id>/captions` | `{"edits": [{"seg": 4, "text": "…"}]}` → recipe rebuilt from corrected captions |
+| `GET` | `/api/accuracy` | evaluation and ablation numbers (`data/eval_summary.json`) |
 | `POST` | `/api/videos?title=…` | raw video body (`video/webm`, `video/mp4`, …) → recipe via Whisper; 501 with setup help if Whisper isn't installed |
-| `GET` | `/api/health` | `{"ok": true, "version": 4}` |
+| `GET` | `/api/health` | `{"ok": true, "version": 5}` |
 
 Errors are always `{"error": "...", "code": "...", "request_id": "..."}` with a fitting status: 400 bad input, 413 too large, 422 no Hindi captions, 502 YouTube refused, 500 never leaks internals.
 
@@ -84,7 +90,7 @@ Errors are always `{"error": "...", "code": "...", "request_id": "..."}` with a 
 | Reliability | API Gateway throttling (5 req/s, burst 10); yt-dlp timeouts and retries; caption-upload fallback when YouTube blocks cloud IPs; recipe cache by video id |
 | Observability | One JSON log line per request (request id, status, latency, ingredient count); X-Ray tracing; CloudWatch alarms (errors, throttles, p95 latency, 5xx) → SNS e-mail; CloudWatch dashboard with a Logs Insights panel |
 | Cost control | Serverless, pay-per-request DynamoDB, 7-day S3 expiry, 1-week log retention, optional $5 budget alert (`-c alertEmail=…`); everything is on the AWS Free plan list |
-| Quality | GitHub Actions CI on every push: ruff lint, 70 unit tests on Python 3.12 and 3.14, CDK assertion tests, a smoke test of the built Lambda package, `cdk synth` |
+| Quality | GitHub Actions CI on every push: ruff lint, 76 unit tests on Python 3.12 and 3.14, CDK assertion tests, a smoke test of the built Lambda package, `cdk synth` |
 | Accessibility | Keyboard and screen-reader friendly (labels, live regions, focus styles, skip link), light theme by default with a remembered dark-mode switch, reduced motion, mobile layout, print view |
 
 ## Deploy to AWS
@@ -100,9 +106,10 @@ cdk deploy -c alertEmail=you@example.com   # optional: alarm and budget e-mails
 ## Tests
 
 ```bash
-pytest -q                                  # 70 tests: units, parser, method, captions, API, eval
+pytest -q                                  # 76 tests: units, parser, method, captions, questions, API, eval
 pip install -r infra/requirements.txt && python infra/build_lambda.py
 pytest -q infra/tests -c /dev/null         # CDK assertions (IAM, alarms, throttling, S3)
+python -m andaaz.ablation --captions <dir> --json data/eval_summary.json   # ablation table
 ruff check .
 ```
 

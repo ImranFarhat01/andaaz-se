@@ -1,0 +1,46 @@
+{
+  "_note": "Typical amounts for common North Indian winter dishes, as a range per anchor amount of the main ingredient. Compiled by hand from many widely published home recipes (cookbooks, recipe sites and cooking channels) and rounded. A guide for when the cook names an ingredient but gives no amount; it is never used as a measurement and is always shown as 'usually X to Y'.",
+  "dishes": {
+    "gajar_halwa": {
+      "name": "gajar ka halwa", "match": ["gajar", "गाजर", "halwa", "हलवा", "carrot"],
+      "anchor": {"key": "carrot", "per": 1000},
+      "ranges": {"sugar": [150, 250], "ghee": [40, 90], "milk": [500, 1000], "khoya": [100, 250],
+                 "cashews": [15, 30], "almonds": [15, 30], "raisins": [15, 30], "cardamom_powder": [1, 3], "cardamom": [1, 3]}
+    },
+    "thekua": {
+      "name": "thekua", "match": ["thekua", "ठेकुआ"],
+      "anchor": {"key": "atta", "per": 250},
+      "ranges": {"sugar": [90, 140], "jaggery": [100, 150], "ghee": [45, 75], "dry_coconut": [20, 40],
+                 "fennel": [3, 8], "cardamom_powder": [1, 2], "water": [60, 120]}
+    },
+    "sarson_saag": {
+      "name": "sarson ka saag", "match": ["sarson", "सरसों", "saag", "साग"],
+      "anchor": {"key": "sarson_saag", "per": 500},
+      "ranges": {"palak": [150, 250], "bathua": [100, 250], "makki_atta": [20, 40], "ghee": [20, 40], "oil": [15, 30],
+                 "ginger": [10, 20], "garlic": [10, 20], "green_chilli": [5, 15], "salt": [5, 10], "onion": [80, 150],
+                 "tomato": [80, 200]}
+    },
+    "makki_roti": {
+      "name": "makke ki roti", "match": ["makki", "makke", "मक्की", "मक्के", "roti", "रोटी"],
+      "anchor": {"key": "makki_atta", "per": 250},
+      "ranges": {"salt": [2, 4], "ajwain": [0.5, 1.5], "water": [150, 200], "ghee": [15, 30]}
+    },
+    "alsi_laddoo": {
+      "name": "alsi ke laddoo", "match": ["alsi", "अलसी", "flax", "laddu", "laddoo", "लड्डू"],
+      "anchor": {"key": "alsi", "per": 250},
+      "ranges": {"jaggery": [150, 250], "ghee": [60, 120], "atta": [50, 120], "gond": [25, 50], "almonds": [25, 50],
+                 "cashews": [20, 40], "dry_ginger": [2, 5], "cardamom_powder": [1, 3], "dry_coconut": [20, 40]}
+    },
+    "besan_laddoo": {
+      "name": "besan ke laddoo", "match": ["besan", "बेसन", "laddu", "laddoo", "लड्डू"],
+      "anchor": {"key": "besan", "per": 250},
+      "ranges": {"sugar": [150, 220], "ghee": [100, 150], "cardamom_powder": [1, 2], "almonds": [10, 25], "cashews": [10, 25]}
+    },
+    "kheer": {
+      "name": "kheer", "match": ["kheer", "खीर"],
+      "anchor": {"key": "milk", "per": 1000},
+      "ranges": {"rice": [40, 70], "sugar": [80, 130], "cardamom_powder": [1, 2], "almonds": [10, 25], "cashews": [10, 25],
+                 "raisins": [10, 20], "saffron": [0.1, 0.3]}
+    }
+  }
+}

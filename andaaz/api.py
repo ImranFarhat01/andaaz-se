@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import time
 import uuid
+from pathlib import Path
 
 from . import service
 from .log import log
@@ -84,6 +85,9 @@ def handle(method: str, path: str, raw: bytes | str | None = None, ctype: str = 
 def _route(method: str, path: str, raw, ctype: str = "", title: str = "") -> tuple[int, object]:
     if path == "/api/health":
         return 200, {"ok": True, "version": service.VERSION}
+    if path == "/api/accuracy" and method == "GET":
+        f = Path(__file__).resolve().parent.parent / "data" / "eval_summary.json"
+        return 200, json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
     if path == "/api/videos":
         if method != "POST":
             raise ApiError(405, "method", "Method not allowed.")
@@ -107,6 +111,18 @@ def _route(method: str, path: str, raw, ctype: str = "", title: str = "") -> tup
                 raise ApiError(400, "bad_json", "Request body is not valid JSON.") from None
             return 200, service.create(validate(body))
         raise ApiError(405, "method", "Method not allowed.")
+    if path.startswith("/api/recipes/") and path.endswith("/captions") and method == "POST":
+        rid = path.split("/")[3]
+        try:
+            body = json.loads(raw or "{}")
+        except (ValueError, UnicodeDecodeError):
+            raise ApiError(400, "bad_json", "Request body is not valid JSON.") from None
+        edits = body.get("edits") if isinstance(body, dict) else None
+        if not isinstance(edits, list) or not edits or len(edits) > 200:
+            raise ApiError(400, "bad_edits", "Send {\"edits\": [{\"seg\": line number, \"text\": new text}]}.")
+        if not service._valid_id(rid):
+            raise ApiError(404, "not_found", "No recipe with that id.")
+        return 200, service.correct_captions(rid, edits)
     if path.startswith("/api/recipes/") and method == "GET":
         r = service.get_current(path.rsplit("/", 1)[-1])
         if not r:

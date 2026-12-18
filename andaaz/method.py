@@ -184,6 +184,32 @@ def _join(names: list[str]) -> str:
     return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
 
 
+def cues(norm: list[str]) -> tuple[str | None, int | None, str | None]:
+    """(heat, minutes, "until ...") said in a step: "धीमी आंच", "15 मिनट", "सुनहरा होने तक"."""
+    heat = next((h for w in norm for p, h in _HEAT if w.startswith(p) and (w != "लो" or "फ्लेम" in norm or "आंच" in norm)),
+                None)
+    until = next((u for stems, u in _UNTIL if any(w.startswith(stems) for w in norm)), None)
+    return heat, _minutes(norm), until
+
+
+_UNTIL_HI = {"until soft": "नरम होने तक", "until golden": "सुनहरा होने तक", "until it thickens": "गाढ़ा होने तक",
+             "until it smells fragrant": "खुशबू आने तक", "until melted": "पिघलने तक"}
+_HEAT_HI = {"low": "धीमी आंच", "medium": "मध्यम आंच", "high": "तेज आंच"}
+
+
+def hints(norm: list[str]) -> dict:
+    """Machine-readable cues for the UI: ⏱ minutes, 🔥 heat, 👀 what to look for."""
+    heat, mins, until = cues(norm)
+    out = {}
+    if mins:
+        out["minutes"] = mins
+    if heat:
+        out["heat"], out["heat_hi"] = heat, _HEAT_HI[heat]
+    if until:
+        out["look_for"], out["look_for_hi"] = until, _UNTIL_HI[until]
+    return out
+
+
 def english(step: dict, recipe_items: dict[str, dict]) -> str:
     acts, keys, norm = step["actions"], step["ingredients"], step["_norm"]
     grated = set()
@@ -205,10 +231,7 @@ def english(step: dict, recipe_items: dict[str, dict]) -> str:
             name = f"{name} or {alt.en}"
         amt = step["amounts"].get(k)
         names.append(f"{name} ({amt})" if amt else name)
-    heat = next((h for w in norm for p, h in _HEAT if w.startswith(p) and (w != "लो" or "फ्लेम" in norm or "आंच" in norm)),
-                None)
-    mins = _minutes(norm)
-    until = next((u for stems, u in _UNTIL if any(w.startswith(stems) for w in norm)), None)
+    heat, mins, until = cues(norm)
     tail = "".join([f" on {heat} heat" if heat else "", f" for {mins} minutes" if mins else "",
                     f" {until}" if until else ""])
     out = []
@@ -315,7 +338,8 @@ def build_method(transcript: dict, recipe: dict | None = None) -> list[dict]:
         en = english(s, items)
         if not en:
             continue
-        out.append({"n": len(out) + 1, "t": s["t"], "hi": s["hi"], "en": en, "ingredients": s["ingredients"]})
+        out.append({"n": len(out) + 1, "t": s["t"], "hi": s["hi"], "en": en, "ingredients": s["ingredients"],
+                    "hints": hints(s["_norm"])})
     # drop repeats: the same English twice in a row, or a lone "Serve." before the real serving step
     out = [s for k, s in enumerate(out)
            if not (k + 1 < len(out) and (s["en"] == out[k + 1]["en"]
