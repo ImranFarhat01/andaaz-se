@@ -90,7 +90,7 @@ INGREDIENTS: list[Ingredient] = [
     _I("dry_ginger", "dry ginger powder", "सोंठ", 0.45, aliases=("saunth", "sonth", "सौंठ", "dry ginger", "dry ginger powder", "सोंठ पाउडर")),
     _I("cloves", "cloves", "लौंग", 0.4, piece_g=0.1, aliases=("laung", "clove")),
     _I("bay_leaf", "bay leaf", "तेज पत्ता", 0.1, piece_g=0.2, aliases=("tej patta", "tejpatta", "bay leaves")),
-    _I("nutmeg", "nutmeg", "जायफल", 0.5, aliases=("jaiphal",)),
+    _I("nutmeg", "nutmeg", "जायफल", 0.5, aliases=("jaiphal", "नटमेग", "जायफ़ल")),
     _I("saffron", "saffron", "केसर", 0.2, aliases=("kesar", "zafran")),
     _I("fenugreek_seeds", "fenugreek seeds", "मेथी दाना", 0.7, aliases=("methi dana", "methi seeds")),
     _I("kasuri_methi", "dried fenugreek leaves", "कसूरी मेथी", 0.1, aliases=("kasoori methi", "kasuri methi")),

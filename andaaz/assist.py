@@ -34,6 +34,10 @@ CONFUSABLE = {
     "तील": (["तिल"], "Sesame is तिल."),
     "कब": (["कप", "कब"], "“Cup” (कप) is sometimes heard as “when” (कब)."),
     "गी": (["घी"], "Ghee (घी) heard without the h."),
+    "आता": (["आटा", "आता"], "Flour (आटा) is often written as “comes” (आता)."),
+    "नेट": (["नटमेग", "नेट"], "Nutmeg (नटमेग, जायफल) is often cut short to “net”."),
+    "शॉर्ट": (["सौंठ", "शॉर्ट"], "Dry ginger (सौंठ) is often heard as “short”."),
+    "तेल": (["तेल", "तिल"], "Oil (तेल) and sesame (तिल) sound alike; check which one is meant."),
 }
 
 
@@ -136,18 +140,25 @@ def _priors() -> dict:
     return json.loads(PRIORS.read_text(encoding="utf-8"))["dishes"]
 
 
+# words that name a kind of dish, not a dish: "til ke laddoo" must not borrow alsi laddoo's ranges
+GENERIC = {"laddu", "laddoo", "ladoo", "ladu", "लड्डू", "लड्डु", "halwa", "हलवा", "roti", "रोटी", "recipe", "रेसिपी"}
+MAIN_SHARE = 0.2   # fallback scaling only from an ingredient that is at least 20% of the anchor's weight
+
+
 def detect_dish(recipe: dict) -> str | None:
-    """The dish whose words appear in the title and whose anchor ingredient was found."""
+    """The dish named in the title by a distinctive word (not just "laddoo") whose main ingredient was found."""
     title = (recipe.get("title") or "").lower()
     keys = {i.get("key") for i in recipe.get("ingredients", [])}
     best, score = None, 0
     for name, d in _priors().items():
-        if d["anchor"]["key"] not in keys and not any(k in keys for k in d["ranges"]):
+        if d["anchor"]["key"] not in keys:
+            continue
+        if not any(m.lower() in title for m in d["match"] if m.lower() not in GENERIC):
             continue
         s = sum(1 for m in d["match"] if m.lower() in title) + sum(1 for k in d["ranges"] if k in keys) / 10
-        if s > score and (d["anchor"]["key"] in keys or any(k in keys for k in d["ranges"])):
+        if s > score:
             best, score = name, s
-    return best if score >= 1 else None
+    return best
 
 
 def add_estimates(recipe: dict) -> dict:
@@ -161,14 +172,19 @@ def add_estimates(recipe: dict) -> dict:
         scale = anchor["amount"] / d["anchor"]["per"]
         basis = f"{_round(anchor['amount'])} {anchor['amount_unit']} {get(d['anchor']['key']).en}"
     else:   # main ingredient has no amount: scale from another measured one, at the middle of its usual range
-        known = [(k, items[k]) for k in d["ranges"] if k in items and items[k].get("amount") is not None]
-        if not known:
+        main = d["anchor"]["per"] * MAIN_SHARE
+        known = sorted(((k, items[k]) for k, (lo, hi) in d["ranges"].items()
+                        if (lo + hi) / 2 >= main and k in items and items[k].get("amount") is not None),
+                       key=lambda kv: -sum(d["ranges"][kv[0]]))
+        if not known:          # scaling from a pinch of cardamom or a spoon of ghee is a guess, not an estimate
             return recipe
         k, it = known[0]
         lo, hi = d["ranges"][k]
         scale = it["amount"] / ((lo + hi) / 2)
         basis = f"{_round(it['amount'])} {it['amount_unit']} {get(k).en}"
     recipe["dish"] = d["name"]
+    if not 0.25 <= scale <= 4:   # far outside a normal batch: the measured amount or the dish match is off
+        return recipe
     for key, (lo, hi) in d["ranges"].items():
         it = items.get(key)
         if it is None or it.get("amount") is not None:

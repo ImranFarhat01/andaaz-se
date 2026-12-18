@@ -16,6 +16,12 @@ MAX_NGRAM = 3
 ALT_MARKERS = {"या", "बिना", "जगह", "नहीं", "नही", "bina", "jagah", "nahi", "nahin", "instead", "without", "optional"}
 ALT_WINDOW = 4
 WINDOW = 8   # amount (+ filler) words searched this many tokens before / after the name
+# "आधा कप तिल, वजन में 80 ग्राम": a weight the cook states right after a cup measure wins over the cup
+WEIGHT_MARKERS = {"वजन", "वज़न", "weight", "यानी", "मतलब", "लगभग", "करीब", "approx", "lagbhag", "karib", "yani"}
+WEIGHT_WINDOW = 10
+# caption slips fixed only in a context where the other reading makes no sense
+_SLIPS = {"आता": "आटा"}            # "रागी का आता" / "डेढ़ का आता": flour, not "comes"
+_SLIP_BEFORE = {"का", "के", "की", "ka", "ke"}
 
 
 def _tok(s: str) -> list[str]:
@@ -75,12 +81,40 @@ def _amount(tokens: list[str], start: int, end: int) -> str:
     return _trim(after)
 
 
+def _weight_in(words: list[str]) -> str:
+    """'80 ग्राम' if the words hold a number followed by a weight unit, else ''."""
+    for k in range(len(words) - 1):
+        if units._parse_number(words[k]) is not None and units.UNIT_WORDS.get(words[k + 1]) in ("g", "kg"):
+            return f"{words[k]} {words[k + 1]}"
+    return ""
+
+
+def _stated_weight(tokens: list[str], phrase: str, end: int) -> str:
+    """A weight said inside the amount ("1/4 कप की लगभग 50 ग्राम") or just after the name
+    with a marker ("तिल है वजन में 80 ग्राम"), stopping at the next ingredient."""
+    w = _weight_in(phrase.split())
+    if w:
+        return w
+    j = end
+    seen_marker = False
+    while j < len(tokens) and j - end < WEIGHT_WINDOW:
+        if _match(tokens, j):
+            break
+        seen_marker = seen_marker or tokens[j] in WEIGHT_MARKERS
+        if seen_marker:
+            w = _weight_in(tokens[j:j + 2])
+            if w:
+                return w
+        j += 1
+    return ""
+
+
 def _score(phrase: str) -> int:
-    """2 = amount with a unit, 1 = bare number or vague words, 0 = nothing."""
+    """3 = a stated weight, 2 = amount with a unit, 1 = bare number or vague words, 0 = nothing."""
     if not phrase:
         return 0
     qty, unit = units.parse_quantity(phrase)
-    return 2 if unit else 1
+    return 3 if unit in ("g", "kg") else 2 if unit else 1
 
 
 def _stream(transcript: dict | None) -> tuple[list[str], list[float]]:
@@ -95,6 +129,9 @@ def _stream(transcript: dict | None) -> tuple[list[str], list[float]]:
         for k, tok in enumerate(st):
             toks.append(tok)
             times.append(round(float(seg["t"]) + dur * k / len(st), 1))
+    for k in range(1, len(toks)):
+        if toks[k] in _SLIPS and toks[k - 1] in _SLIP_BEFORE:
+            toks[k] = _SLIPS[toks[k]]
     # glue two-word units that a caption line break split apart ("टेबल" | "स्पून")
     i = 0
     while i < len(toks) - 1:
@@ -110,6 +147,7 @@ def extract(transcript: dict | None, events: list[dict] | None = None, min_video
     found: dict[str, dict] = {}
     alt_only: dict[str, float] = {}
     toks, times = _stream(transcript)
+    last_flour: tuple[str, int] | None = None
     i = 0
     while i < len(toks):
         m = _match(toks, i)
@@ -117,7 +155,13 @@ def extract(transcript: dict | None, events: list[dict] | None = None, min_video
             i += 1
             continue
         key, n = m
+        # "रागी का आटा ... डेढ़ का आटा": a bare "आटा" soon after a specific flour is that flour
+        if key == "atta" and last_flour and i - last_flour[1] <= 25:
+            key = last_flour[0]
+        if key.endswith("_atta"):
+            last_flour = (key, i)
         phrase = _amount(toks, i, i + n)
+        phrase = _stated_weight(toks, phrase, i + n) or phrase
         window = toks[max(0, i - ALT_WINDOW): i + n + ALT_WINDOW]
         if not phrase and any(w in ALT_MARKERS for w in window):
             alt_only.setdefault(key, times[i])   # only an alternative mention so far

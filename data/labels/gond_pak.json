@@ -1,0 +1,18 @@
+{
+ "clip": "gond_pak",
+ "group": "youtube_measured",
+ "split": "test",
+ "url": "https://youtu.be/qdUZUE_cqEw",
+ "title": "Gond pak",
+ "source": "Held-out test clip #8: scored after the stated-weight / flour-slip / estimate fixes, parser NOT tuned on it. Grams as written in the description. The jaggery line says '1/4 cup (250 grams)', which doesn't add up (1/4 cup is about 42 g); we use 250 g because the gram figure is the precise one and fits the other amounts (100 g gond, 100 g flour, 150 g ghee). Coconut and the spices (spoons only) converted with data/units.json densities. Timestamps not labelled.",
+ "ingredients": [
+  {"name": "gond", "amount": 100.0, "unit": "g", "described": "Edible Gum - 1/2 cup (100 grams)", "t": null},
+  {"name": "ghee", "amount": 150.0, "unit": "g", "described": "Ghee - 150 grams", "t": null},
+  {"name": "almonds", "amount": 100.0, "unit": "g", "described": "Almond flakes - 1 cup (100 grams)", "t": null},
+  {"name": "desiccated coconut", "amount": 42.0, "unit": "g", "described": "Dessicated coconut - 1/2 cup", "t": null},
+  {"name": "wheat flour", "amount": 100.0, "unit": "g", "described": "Wheat flour - 3/4 cup (100 grams)", "t": null},
+  {"name": "jaggery", "amount": 250.0, "unit": "g", "described": "Jaggery - 1/4 cup (250 grams)", "t": null},
+  {"name": "dry ginger", "amount": 2.0, "unit": "g", "described": "Dry ginger powder - 1 tsp", "t": null},
+  {"name": "nutmeg", "amount": 1.25, "unit": "g", "described": "Nutmeg - 1/2 tsp, grated", "t": null}
+ ]
+}

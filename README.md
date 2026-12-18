@@ -33,7 +33,7 @@ flowchart LR
   U[Browser] -->|HTTPS| APIGW[Amazon API Gateway<br/>HTTP API, throttled]
   APIGW --> L[AWS Lambda<br/>Python 3.12, X-Ray]
   L -->|Hindi captions| YT[(YouTube)]
-  L --> P[Parser + unit conversion<br/>plain Python, 81 tests]
+  L --> P[Parser + unit conversion<br/>plain Python, 86 tests]
   P --> DB[(Amazon DynamoDB<br/>recipes)]
   L --> CW[Amazon CloudWatch<br/>JSON logs, alarms, dashboard]
   CW --> SNS[Amazon SNS<br/>e-mail alerts]
@@ -90,7 +90,7 @@ Errors are always `{"error": "...", "code": "...", "request_id": "..."}` with a 
 | Reliability | API Gateway throttling (5 req/s, burst 10); yt-dlp timeouts and retries; caption-upload fallback when YouTube blocks cloud IPs; recipe cache by video id |
 | Observability | One JSON log line per request (request id, status, latency, ingredient count); X-Ray tracing; CloudWatch alarms (errors, throttles, p95 latency, 5xx) → SNS e-mail; CloudWatch dashboard with a Logs Insights panel |
 | Cost control | Serverless, pay-per-request DynamoDB, 7-day S3 expiry, 1-week log retention, optional $5 budget alert (`-c alertEmail=…`); everything is on the AWS Free plan list |
-| Quality | GitHub Actions CI on every push: ruff lint, 81 unit tests on Python 3.12 and 3.14, CDK assertion tests, a smoke test of the built Lambda package, `cdk synth` |
+| Quality | GitHub Actions CI on every push: ruff lint, 86 unit tests on Python 3.12 and 3.14, CDK assertion tests, a smoke test of the built Lambda package, `cdk synth` |
 | Accessibility | Keyboard and screen-reader friendly (labels, live regions, focus styles, skip link), light theme by default with a remembered dark-mode switch, reduced motion, mobile layout, print view |
 
 ## Deploy to AWS
@@ -119,7 +119,7 @@ cdk deploy -c alertEmail=you@example.com   # optional: alarm and budget e-mails
 ## Tests
 
 ```bash
-pytest -q                                  # 81 tests: units, parser, method, captions, questions, API, eval
+pytest -q                                  # 86 tests: units, parser, method, captions, questions, API, eval
 pip install -r infra/requirements.txt && python infra/build_lambda.py
 pytest -q infra/tests -c /dev/null         # CDK assertions (IAM, alarms, throttling, S3)
 python -m andaaz.ablation --captions <dir> --json data/eval_summary.json   # ablation table
@@ -220,6 +220,15 @@ The dictionary was extended after seeing this clip's misses, so its second row i
 | All held-out (clips 4 + 5 + 6) | 85% | 71% | 41% | 50% | 46% |
 
 On clip 6, ghee (एक चम्मच, 13.5 g) is exact. Cardamom powder is missed. Fennel, oil, sugar and water are extras the cook mentions in passing. The typical-amount range failed: with no til-laddoo data it matched "alsi ke laddoo", scaled from the ghee and suggested 22–38 g jaggery against about 210 g in the description. That is why ranges are only ever shown as "usually", never as the amount.
+
+**Three general fixes (18 Dec), then fresh held-out clip #8** (gond pak, 8 ingredients). After clips 6 and 7 we changed three things that apply to every recipe: a weight the cook says next to a cup ("आधा कप तिल, वजन में 80 ग्राम") now wins; "का आता" is read as आटा (flour); and "usually X–Y g" ranges need a distinctive dish name and a main ingredient to scale from. The tuning-set numbers did not move. Clips 6 and 7 are no longer fully held-out, so clip 8 was scored only after the fixes:
+
+| Clips | Recall | Precision | Amount coverage | Median error | Within ±25% |
+| --- | --- | --- | --- | --- | --- |
+| Clip 8 alone | 75% | 67% | 50% | 0% | 100% |
+| All held-out (clips 4 to 8) | 84% | 69% | 48% | 0% | 65% |
+
+On clip 8 all four amounts it gave are exact (ghee 150 g, almonds 100 g, flour 100 g, jaggery 250 g). The description's jaggery line says "1/4 cup (250 grams)", which doesn't add up; we used 250 g. Missed: dry ginger and nutmeg, whose captions came out as "सॉल्ट" and "नट"; the caption review flags both lines.
 
 **Fresh held-out clip #7** (ragi laddoo, 8 ingredients, grams in the description), scored with no tuning:
 

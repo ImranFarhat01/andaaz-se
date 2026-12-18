@@ -62,3 +62,19 @@ def test_correcting_a_caption_rebuilds_the_recipe(tmp_path, monkeypatch):
 def test_accuracy_route():
     status, body = api.handle("GET", "/api/accuracy")
     assert status == 200 and "full" in body["variants"]
+
+
+def test_generic_dish_word_does_not_pick_another_dish():
+    r = {"title": "Til ke laddoo", "ingredients": [
+        {"key": "til", "amount": None}, {"key": "jaggery", "amount": None}, {"key": "ghee", "amount": 13.5, "amount_unit": "g"}]}
+    assert assist.detect_dish(r) is None
+    assist.add_estimates(r)
+    assert not any(i.get("estimate") for i in r["ingredients"])
+
+
+def test_estimates_never_scale_from_a_minor_ingredient():
+    r = {"title": "Alsi ke laddoo", "ingredients": [
+        {"key": "alsi", "amount": None}, {"key": "jaggery", "amount": None},
+        {"key": "ghee", "amount": 14, "amount_unit": "g"}]}
+    assist.add_estimates(r)
+    assert not any(i.get("estimate") for i in r["ingredients"])

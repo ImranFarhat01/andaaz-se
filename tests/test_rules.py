@@ -79,3 +79,32 @@ def test_english_units_in_devanagari_across_lines():
     r = {i["key"]: i for i in finalize(extract(t), None)["ingredients"]}
     assert r["ghee"]["amount"] == 27         # 2 tbsp = 27.3 g
     assert r["jaggery"]["amount"] == 500
+
+
+def _seg(text):
+    return {"segments": [{"t": 0.0, "end": 10.0, "text": text}]}
+
+
+def test_stated_weight_beats_cup_measure():
+    from andaaz.fusion import finalize
+    r = finalize(extract(_seg("और अब इसमें भून रहे तिल आधा कप तिल है वजन में 80 ग्राम")), None)
+    til = next(i for i in r["ingredients"] if i["key"] == "til")
+    assert til["amount"] == 80
+    r = finalize(extract(_seg("और इसमें डाल दीजिए 1/4 कप की लगभग 50 ग्राम घी")), None)
+    assert next(i for i in r["ingredients"] if i["key"] == "ghee")["amount"] == 50
+
+
+def test_weight_of_next_ingredient_is_not_borrowed():
+    from andaaz.fusion import finalize
+    r = finalize(extract(_seg("आधा कप तिल डालिए फिर 300 ग्राम गुड़")), None)
+    til = next(i for i in r["ingredients"] if i["key"] == "til")
+    assert til["amount"] != 300
+
+
+def test_flour_caption_slip_and_bare_atta_after_ragi():
+    from andaaz.fusion import finalize
+    r = finalize(extract(_seg("सबसे पहले हम रागी का आता भूनेंगे यह डेढ़ कप का आता वजन में 250 ग्राम")), None)
+    keys = {i["key"]: i["amount"] for i in r["ingredients"]}
+    assert keys.get("ragi_atta") == 250 and "atta" not in keys
+    # "आता" as the verb stays a verb
+    assert not extract(_seg("मज़ा आता है"))["ingredients"]

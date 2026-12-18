@@ -11,12 +11,12 @@
     "clips": 3
    },
    "test": {
-    "recall_pct": 83.3,
-    "precision_pct": 68.6,
-    "amount_coverage_pct": 45.0,
-    "median_abs_err_pct": 17.5,
-    "within_25pct": 55.6,
-    "clips": 4
+    "recall_pct": 84.0,
+    "precision_pct": 68.9,
+    "amount_coverage_pct": 47.9,
+    "median_abs_err_pct": 0.0,
+    "within_25pct": 65.2,
+    "clips": 5
    }
   },
   "no_join": {
@@ -30,12 +30,12 @@
     "clips": 3
    },
    "test": {
-    "recall_pct": 78.6,
-    "precision_pct": 67.3,
-    "amount_coverage_pct": 37.5,
-    "median_abs_err_pct": 55.6,
-    "within_25pct": 40.0,
-    "clips": 4
+    "recall_pct": 80.0,
+    "precision_pct": 66.7,
+    "amount_coverage_pct": 35.4,
+    "median_abs_err_pct": 50.0,
+    "within_25pct": 47.1,
+    "clips": 5
    }
   },
   "no_alternatives": {
@@ -49,12 +49,12 @@
     "clips": 3
    },
    "test": {
-    "recall_pct": 83.3,
-    "precision_pct": 67.3,
-    "amount_coverage_pct": 45.0,
-    "median_abs_err_pct": 17.5,
-    "within_25pct": 55.6,
-    "clips": 4
+    "recall_pct": 84.0,
+    "precision_pct": 67.7,
+    "amount_coverage_pct": 47.9,
+    "median_abs_err_pct": 0.0,
+    "within_25pct": 65.2,
+    "clips": 5
    }
   },
   "no_upgrade": {
@@ -68,12 +68,12 @@
     "clips": 3
    },
    "test": {
-    "recall_pct": 83.3,
-    "precision_pct": 68.6,
-    "amount_coverage_pct": 40.0,
-    "median_abs_err_pct": 17.5,
-    "within_25pct": 56.2,
-    "clips": 4
+    "recall_pct": 84.0,
+    "precision_pct": 68.9,
+    "amount_coverage_pct": 41.7,
+    "median_abs_err_pct": 5.0,
+    "within_25pct": 65.0,
+    "clips": 5
    }
   },
   "plus_estimates": {
@@ -87,12 +87,12 @@
     "clips": 3
    },
    "test": {
-    "recall_pct": 83.3,
-    "precision_pct": 68.6,
-    "amount_coverage_pct": 57.5,
-    "median_abs_err_pct": 17.5,
-    "within_25pct": 52.2,
-    "clips": 4
+    "recall_pct": 84.0,
+    "precision_pct": 68.9,
+    "amount_coverage_pct": 52.1,
+    "median_abs_err_pct": 0.0,
+    "within_25pct": 68.0,
+    "clips": 5
    }
   }
  },
@@ -119,6 +119,11 @@
     "clip": "alsi_laddu_v4",
     "title": "Alsi ke laddu (13-14 laddus)",
     "url": "https://youtu.be/bv8GhJsomIQ"
+   },
+   {
+    "clip": "gond_pak",
+    "title": "Gond pak",
+    "url": "https://youtu.be/qdUZUE_cqEw"
    },
    {
     "clip": "ragi_laddoo",
