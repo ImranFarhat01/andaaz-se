@@ -13,3 +13,5 @@ videos/
 infra/build/
 infra/cdk.out/
 cdk.out/
+.venv-deploy/
+cdk-outputs.json

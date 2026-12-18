@@ -28,5 +28,7 @@ def api(event, context=None) -> dict:
     raw = event.get("body")
     if raw and event.get("isBase64Encoded"):
         raw = base64.b64decode(raw)
-    code, out = routes.handle(method, path, raw)
+    headers = {k.lower(): v for k, v in (event.get("headers") or {}).items()}
+    title = (event.get("queryStringParameters") or {}).get("title", "")
+    code, out = routes.handle(method, path, raw, headers.get("content-type", ""), title)
     return _resp(code, out)

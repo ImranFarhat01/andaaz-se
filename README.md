@@ -33,7 +33,7 @@ flowchart LR
   U[Browser] -->|HTTPS| APIGW[Amazon API Gateway<br/>HTTP API, throttled]
   APIGW --> L[AWS Lambda<br/>Python 3.12, X-Ray]
   L -->|Hindi captions| YT[(YouTube)]
-  L --> P[Parser + unit conversion<br/>plain Python, 76 tests]
+  L --> P[Parser + unit conversion<br/>plain Python, 81 tests]
   P --> DB[(Amazon DynamoDB<br/>recipes)]
   L --> CW[Amazon CloudWatch<br/>JSON logs, alarms, dashboard]
   CW --> SNS[Amazon SNS<br/>e-mail alerts]
@@ -90,10 +90,23 @@ Errors are always `{"error": "...", "code": "...", "request_id": "..."}` with a 
 | Reliability | API Gateway throttling (5 req/s, burst 10); yt-dlp timeouts and retries; caption-upload fallback when YouTube blocks cloud IPs; recipe cache by video id |
 | Observability | One JSON log line per request (request id, status, latency, ingredient count); X-Ray tracing; CloudWatch alarms (errors, throttles, p95 latency, 5xx) → SNS e-mail; CloudWatch dashboard with a Logs Insights panel |
 | Cost control | Serverless, pay-per-request DynamoDB, 7-day S3 expiry, 1-week log retention, optional $5 budget alert (`-c alertEmail=…`); everything is on the AWS Free plan list |
-| Quality | GitHub Actions CI on every push: ruff lint, 76 unit tests on Python 3.12 and 3.14, CDK assertion tests, a smoke test of the built Lambda package, `cdk synth` |
+| Quality | GitHub Actions CI on every push: ruff lint, 81 unit tests on Python 3.12 and 3.14, CDK assertion tests, a smoke test of the built Lambda package, `cdk synth` |
 | Accessibility | Keyboard and screen-reader friendly (labels, live regions, focus styles, skip link), light theme by default with a remembered dark-mode switch, reduced motion, mobile layout, print view |
 
 ## Deploy to AWS
+
+One command, from [AWS CloudShell](https://console.aws.amazon.com/cloudshell) (already signed in, nothing to install):
+
+```bash
+git clone https://github.com/ImranFarhat01/andaaz-se && cd andaaz-se
+bash scripts/deploy.sh                     # us-east-1; prints the live URL and runs a health check
+bash scripts/deploy.sh you@example.com     # optional: alarm and $5 budget e-mails
+bash scripts/deploy.sh --destroy           # remove everything
+```
+
+Every resource is on the AWS Free plan list. Recipes are stored gzip-compressed in DynamoDB with their transcript, so caption fixes work on any Lambda instance.
+
+Step by step, anywhere:
 
 ```bash
 pip install -r infra/requirements.txt && npm install -g aws-cdk
@@ -106,7 +119,7 @@ cdk deploy -c alertEmail=you@example.com   # optional: alarm and budget e-mails
 ## Tests
 
 ```bash
-pytest -q                                  # 76 tests: units, parser, method, captions, questions, API, eval
+pytest -q                                  # 81 tests: units, parser, method, captions, questions, API, eval
 pip install -r infra/requirements.txt && python infra/build_lambda.py
 pytest -q infra/tests -c /dev/null         # CDK assertions (IAM, alarms, throttling, S3)
 python -m andaaz.ablation --captions <dir> --json data/eval_summary.json   # ablation table

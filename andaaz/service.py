@@ -4,6 +4,7 @@ Storage: a folder locally (out/api/), a DynamoDB table on AWS (env ANDAAZ_TABLE)
 """
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
 import os
@@ -32,9 +33,11 @@ def _table():
 def _save(recipe: dict) -> None:
     body = json.dumps(recipe, ensure_ascii=False)
     if TABLE:
+        # gzip keeps long videos (transcript included) far below DynamoDB's 400 KB item limit
         _table().put_item(Item={"id": recipe["id"], "created": int(time.time()), "title": recipe.get("title") or "",
                                 "channel": (recipe.get("video") or {}).get("channel") or "",
-                                "n": len(recipe["ingredients"]), "steps": len(recipe.get("method") or []), "body": body})
+                                "n": len(recipe["ingredients"]), "steps": len(recipe.get("method") or []),
+                                "bodyz": gzip.compress(body.encode("utf-8"))})
         return
     STORE.mkdir(parents=True, exist_ok=True)
     (STORE / f"{recipe['id']}.json").write_text(body, encoding="utf-8")
@@ -126,6 +129,10 @@ def recipe_from_video(data: bytes, suffix: str = ".webm", title: str = "") -> di
         audio = media.extract_audio(video, folder / f"{rid}.flac")
         transcript = transcribe_whisper(audio)
     except (ImportError, SystemExit, FileNotFoundError) as e:
+        if os.environ.get("AWS_LAMBDA_FUNCTION_NAME"):
+            raise SpeechUnavailable(
+                "Recorded videos need Amazon Transcribe, which isn't switched on for this deployment yet. "
+                "Paste a YouTube link, or upload the video's .vtt captions instead.") from e
         raise SpeechUnavailable(
             "Recording saved, but speech-to-text isn't set up on this computer. Install it once with "
             "`pip install -r requirements-whisper.txt` (and ffmpeg), or deploy to AWS to use Amazon Transcribe.") from e
@@ -152,7 +159,11 @@ def get_recipe(rid: str) -> dict | None:
         return None
     if TABLE:
         item = _table().get_item(Key={"id": rid}).get("Item")
-        return json.loads(item["body"]) if item else None
+        if not item:
+            return None
+        if "bodyz" in item:
+            return json.loads(gzip.decompress(bytes(item["bodyz"])).decode("utf-8"))
+        return json.loads(item["body"])
     f = STORE / f"{rid}.json"
     return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
 
@@ -160,7 +171,14 @@ def get_recipe(rid: str) -> dict | None:
 def get_current(rid: str) -> dict | None:
     """get_recipe, but a recipe saved in an older format is rebuilt from its saved captions first."""
     r = get_recipe(rid)
-    if r and (r.get("meta") or {}).get("version") != VERSION and (STORE / "captions" / f"{rid}.hi.vtt").exists():
+    if not r or (r.get("meta") or {}).get("version") == VERSION:
+        return r
+    if r.get("transcript"):                # saved transcript (also on AWS, where /tmp is wiped)
+        fresh = recipe_from_transcript(r["transcript"], {**(r.get("video") or {}), "id": rid, "title": r.get("title")},
+                                       speech=(r.get("meta") or {}).get("speech", "youtube-captions"))
+        _save(fresh)
+        return fresh
+    if (STORE / "captions" / f"{rid}.hi.vtt").exists():
         return recipe_from_youtube(f"https://youtu.be/{rid}")
     return r
 
