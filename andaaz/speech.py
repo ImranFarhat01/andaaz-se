@@ -12,8 +12,6 @@ import time
 import uuid
 from pathlib import Path
 
-from botocore.exceptions import ClientError
-
 from . import aws, llm, media
 
 CHUNK_SECONDS = 20
@@ -23,6 +21,7 @@ BLOCKED_CODES = {"AccessDeniedException", "AccessDenied", "SubscriptionRequiredE
 
 def transcribe_auto(audio: Path, audio_s3_uri_fn, use_vocab: bool = True) -> dict:
     """Pick the backend from ANDAAZ_SPEECH (auto | transcribe | bedrock)."""
+    from botocore.exceptions import ClientError  # only needed on the AWS path
     backend = aws.SPEECH_BACKEND
     if backend in ("auto", "transcribe"):
         try:

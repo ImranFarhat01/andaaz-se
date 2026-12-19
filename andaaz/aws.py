@@ -5,9 +5,6 @@ import os
 from functools import lru_cache
 from pathlib import Path
 
-import boto3
-from botocore.config import Config
-
 # New-style AWS "Free plan" projects are pinned to one Region (India -> Sydney, ap-southeast-2)
 # and block every cross-Region feature, including Bedrock inference profiles (us./apac./global.).
 # So the defaults below are models with In-Region endpoints in ap-southeast-2.
@@ -21,13 +18,15 @@ SPEECH_MODEL_ID = os.environ.get("ANDAAZ_SPEECH_MODEL_ID", "mistral.voxtral-smal
 # auto = try Amazon Transcribe, fall back to the Bedrock speech model if the plan blocks it
 SPEECH_BACKEND = os.environ.get("ANDAAZ_SPEECH", "auto")   # auto | transcribe | bedrock
 
-_cfg = Config(region_name=REGION, retries={"max_attempts": 8, "mode": "adaptive"},
-              read_timeout=300, connect_timeout=10)
-
-
 @lru_cache
 def client(name: str):
-    return boto3.client(name, config=_cfg)
+    # boto3 is imported here, not at module top, so the offline/local path
+    # (captions + rules, local_lambda, server) runs without it installed.
+    import boto3
+    from botocore.config import Config
+    cfg = Config(region_name=REGION, retries={"max_attempts": 8, "mode": "adaptive"},
+                 read_timeout=300, connect_timeout=10)
+    return boto3.client(name, config=cfg)
 
 
 @lru_cache

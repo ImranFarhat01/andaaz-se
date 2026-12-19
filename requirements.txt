@@ -1,4 +1,4 @@
-boto3>=1.42
+boto3>=1.42                  # only for the AWS paths (S3, DynamoDB, Rekognition, Bedrock); the local path runs without it
 aws-lambda-powertools>=3.0   # AWS open-source: structured logs and CloudWatch metrics (~1 MB)
 pytest>=8
 yt-dlp
