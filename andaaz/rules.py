@@ -28,7 +28,7 @@ GROUP_MARKERS = {"सारी", "सारे", "सारा", "सब", "स�
 GROUP_LOOKBACK = 150   # tokens; also stops at the last ingredient that had its own amount
 # words that describe an ingredient and may sit between the amount and its name ("1 कप सफेद उरद दाल")
 MODIFIERS = {"सफेद", "सफ़ेद", "काली", "काला", "काले", "लाल", "पीली", "पीला", "सूखी", "सूखा", "सूखे", "सुखी", "पूरी", "पूरा",
-             "पूरे", "साबुत", "कश्मीरी", "ताजा", "ताज़ा", "ताजी", "ताज़ी", "ताजे", "भुना", "भुनी", "भुने", "कच्चा", "कच्ची",
+             "पूरे", "साबुत", "कश्मीरी", "हरा", "हरी", "हरे", "हर", "ताजा", "ताज़ा", "ताजी", "ताज़ी", "ताजे", "भुना", "भुनी", "भुने", "कच्चा", "कच्ची",
              "पका", "पकी", "उबला", "उबली", "उबले", "अंकुरित", "कुटा", "कुटी", "कुटे", "पिसा", "पिसी", "पिसे", "बारीक",
              "कटा", "कटी", "कटे", "कद्दूकस", "किसा", "किसी", "घिसा", "घिसी", "ठंडा", "ठंडी", "गरम", "गुनगुना",
              "गुनगुनी", "फ्रेश", "मीठा", "मीठी", "गाढ़ा", "white", "black", "red", "dry", "whole", "fresh", "raw",
@@ -37,13 +37,16 @@ MODIFIERS = {"सफेद", "सफ़ेद", "काली", "काला", 
 GROUPS = {"mixed_nuts": {"almonds", "cashews", "pistachios", "walnuts", "raisins", "dates", "dried_figs",
                          "dried_apricots", "black_raisins", "makhana", "pine_nuts"}}
 ALT_WINDOW = 4
-WINDOW = 8   # amount (+ filler) words searched this many tokens before / after the name
+WINDOW = 8   # amount words searched this many tokens before / after the name
+WINDOW_CAP = 14   # ... and at most this many tokens counting filler words
 # "आधा कप तिल, वजन में 80 ग्राम": a weight the cook states right after a cup measure wins over the cup
 WEIGHT_MARKERS = {"वजन", "वज़न", "weight", "यानी", "मतलब", "लगभग", "करीब", "approx", "lagbhag", "karib", "yani"}
 WEIGHT_WINDOW = 10
 # caption slips fixed only in a context where the other reading makes no sense
 _SLIPS = {"आता": "आटा"}            # "रागी का आता" / "डेढ़ का आता": flour, not "comes"
 _SLIP_BEFORE = {"का", "के", "की", "ka", "ke"}
+_GREEN = {"हरा", "हरी", "हरे", "हर", "hara", "hari"}
+SPOON_UNITS = {"tsp", "tbsp", "chammach", "chutki"}
 
 
 def _tok(s: str) -> list[str]:
@@ -56,7 +59,9 @@ _FILLER = {"सा", "सी", "से", "भर", "sa", "si", "bhar", "ka", "ki
            "shudh", "desi", "taza", "ghisa", "hua",
            # "1/4 कप के करीब यह नारियल", "एक छोटी चम्मच हम इसमें कुटी हुई इलायची", "1/4 कप से थोड़ा सा कम हम इसमें घी"
            "करीब", "लगभग", "यह", "ये", "हम", "इसमें", "उसमें", "आप", "कुटी", "कुटा", "पिसी", "पिसा", "कम", "ज्यादा",
-           "karib", "lagbhag", "hum", "isme", "ismein", "kuti", "pisi", "kam"}
+           "karib", "lagbhag", "hum", "isme", "ismein", "kuti", "pisi", "kam",
+           # who added it, and hedges: "1/4 कटोरी मैंने मूंगफली", "एक टेबल स्पून बल्कि उससे भी थोड़ा ज्यादा मैंने सांभर मसाला"
+           "मैंने", "मैने", "हमने", "मैं", "भी", "ही", "बल्कि", "उससे", "इससे", "maine", "humne", "bhi"}
 _QTY: set[str] = set(_FILLER)
 for _w in list(units.NUMBER_WORDS) + list(units.SAWA) + list(units.PAUNE) + list(units.UNIT_WORDS):
     _QTY.update(_tok(_w))
@@ -93,8 +98,10 @@ def _amount(tokens: list[str], start: int, end: int) -> str:
     j = start - 1
     while j >= 0 and tokens[j] in MODIFIERS and start - j <= 2:      # "1 कप सफेद | उरद दाल"
         j -= 1
-    while j >= 0 and start - j <= WINDOW and _is_qty(tokens[j]):
+    words = 0     # filler words ("भर के बल्कि उससे भी") don't use up the window, up to a hard cap
+    while j >= 0 and start - j <= WINDOW_CAP and words < WINDOW and _is_qty(tokens[j]):
         before.insert(0, tokens[j])
+        words += tokens[j] not in _FILLER
         j -= 1
     if any(t not in _FILLER for t in before):
         return _trim(before)
@@ -241,6 +248,10 @@ def extract(transcript: dict | None, events: list[dict] | None = None, min_video
             last_flour = (key, i)
         phrase = _amount(toks, i, i + n)
         phrase = _stated_weight(toks, phrase, i + n) or phrase
+        # a bare "धनिया" measured in spoons is the ground spice; leaves are "हरा धनिया" or a handful
+        if key == "coriander_leaves" and n == 1 and (i == 0 or toks[i - 1] not in _GREEN) \
+                and units.parse_quantity(phrase)[1] in SPOON_UNITS:
+            key = "coriander_powder"
         window = toks[max(0, i - ALT_WINDOW): i + n + ALT_WINDOW]
         if not phrase and any(w in ALT_MARKERS for w in window):
             alt_only.setdefault(key, times[i])   # only an alternative mention so far

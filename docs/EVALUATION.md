@@ -62,10 +62,10 @@ Scoring is plain code in `andaaz/eval.py` and is itself unit-tested (`tests/test
 
 | Variant | Recall | Precision | Coverage | Median error | Within ±25% |
 | --- | --- | --- | --- | --- | --- |
-| Full parser (what the app runs) | 92% | 76% | 49% | 0% | 71% |
-| − joining words across caption line breaks | 90% | 72% | 31% | 14% | 59% |
-| − skipping alternatives and negations | 93% | 72% | 49% | 0% | 71% |
-| − taking a later, more specific mention | 92% | 76% | 44% | 0% | 71% |
+| Full parser (what the app runs) | 92% | 76% | 52% | 0% | 73% |
+| − joining words across caption line breaks | 90% | 72% | 31% | 5% | 64% |
+| − skipping alternatives and negations | 93% | 72% | 52% | 0% | 73% |
+| − taking a later, more specific mention | 92% | 76% | 47% | 0% | 73% |
 | + typical amounts from published recipes | 92% | 76% | 52% | 0% | 73% |
 
 What this shows:
@@ -102,7 +102,7 @@ Nine videos are too few to show the parser generalises, and every fix risks fitt
 | Test half (7,244 lines, never inspected) | Recognised | Same as English | Same number and unit |
 | --- | --- | --- | --- |
 | Before (parser as of clip 9) | 83.6% | 96.0% | 30.1% |
-| After | 98.4% | 97.5% | 95.0% |
+| After | 98.4% | 97.5% | 95.1% |
 
 The dev half moved the same way (83.5% → 99.0%, 34.1% → 95.7%), so the gains are not specific to the lines we looked at.
 
@@ -126,3 +126,14 @@ python -m andaaz.corpus_eval IndianFoodDataset.csv                 # test half
 python -m andaaz.corpus_eval IndianFoodDataset.csv --split dev --missing 60
 python -m andaaz.corpus_eval IndianFoodDataset.csv --json data/eval_summary.json
 ```
+
+## 7. More general rules from a new video (19 Dec)
+
+A Masala Kitchen idiyappam video run on the user's laptop showed amounts the parser skipped. Each fix is a general rule, checked on the corpus and all clips, not a rule for that video:
+
+- Who added it and hedges may sit between the amount and the name: "1/4 कटोरी **मैंने** मूंगफली", "एक टेबल स्पून **भर के बल्कि उससे भी थोड़ा ज्यादा मैंने** सांभर मसाला". Filler words no longer use up the 8-word window (hard cap 14 tokens).
+- "1 इंच का टुकड़ा अदरक" and "टुकड़े" (any spelling) count as pieces.
+- A weight word with no number ("ग्राम") gives no amount (it used to read as 1 g).
+- A bare "धनिया" measured in spoons is coriander powder; "हरा धनिया" or a handful stays leaves.
+
+Effect: videos 4–9 coverage 49→52%, within ±25% 71→73%; corpus dev amount match 95.7→95.9%, test 95.0→95.1%. Recall and precision unchanged.

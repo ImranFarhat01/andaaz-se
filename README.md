@@ -33,7 +33,7 @@ flowchart LR
   U[Browser] -->|HTTPS| APIGW[Amazon API Gateway<br/>HTTP API, throttled]
   APIGW --> L[AWS Lambda<br/>Python 3.12, X-Ray]
   L -->|Hindi captions| YT[(YouTube)]
-  L --> P[Parser + unit conversion<br/>plain Python, 100 tests]
+  L --> P[Parser + unit conversion<br/>plain Python, 103 tests]
   P --> DB[(Amazon DynamoDB<br/>recipes)]
   L --> CW[Amazon CloudWatch<br/>JSON logs, alarms, dashboard]
   CW --> SNS[Amazon SNS<br/>e-mail alerts]
@@ -140,7 +140,7 @@ cdk deploy -c alertEmail=you@example.com   # optional: alarm and budget e-mails
 ## Tests
 
 ```bash
-pytest -q                                  # 100 tests: units, parser, method, captions, questions, API, eval
+pytest -q                                  # 103 tests: units, parser, method, captions, questions, API, eval
 pip install -r infra/requirements.txt && python infra/build_lambda.py
 pytest -q infra/tests -c /dev/null         # CDK assertions (IAM, alarms, throttling, S3)
 python -m andaaz.ablation --captions <dir> --json data/eval_summary.json   # ablation table

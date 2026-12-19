@@ -28,7 +28,7 @@ except ImportError:          # pragma: no cover - exercised only when the packag
     logger = metrics = MetricUnit = None
 
 WEB = Path(__file__).resolve().parent.parent / "web" / "index.html"
-HEADERS = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"}
+HEADERS = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin"}
 
 
 def _resp(code: int, body, ctype: str = "application/json; charset=utf-8") -> dict:

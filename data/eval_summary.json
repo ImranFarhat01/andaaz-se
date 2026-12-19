@@ -13,9 +13,9 @@
    "test": {
     "recall_pct": 91.8,
     "precision_pct": 76.1,
-    "amount_coverage_pct": 49.3,
+    "amount_coverage_pct": 52.1,
     "median_abs_err_pct": 0.0,
-    "within_25pct": 71.4,
+    "within_25pct": 73.0,
     "clips": 6
    }
   },
@@ -33,8 +33,8 @@
     "recall_pct": 90.4,
     "precision_pct": 71.7,
     "amount_coverage_pct": 31.0,
-    "median_abs_err_pct": 13.8,
-    "within_25pct": 59.1,
+    "median_abs_err_pct": 5.0,
+    "within_25pct": 63.6,
     "clips": 6
    }
   },
@@ -51,9 +51,9 @@
    "test": {
     "recall_pct": 93.2,
     "precision_pct": 71.6,
-    "amount_coverage_pct": 49.3,
+    "amount_coverage_pct": 52.1,
     "median_abs_err_pct": 0.0,
-    "within_25pct": 71.4,
+    "within_25pct": 73.0,
     "clips": 6
    }
   },
@@ -70,9 +70,9 @@
    "test": {
     "recall_pct": 91.8,
     "precision_pct": 76.1,
-    "amount_coverage_pct": 43.7,
+    "amount_coverage_pct": 46.5,
     "median_abs_err_pct": 0.0,
-    "within_25pct": 71.0,
+    "within_25pct": 72.7,
     "clips": 6
    }
   },
@@ -155,7 +155,7 @@
    "found_pct": 99.0,
    "same_as_english_pct": 97.8,
    "lines_with_known_english": 6207,
-   "amount_match_pct": 95.7,
+   "amount_match_pct": 95.9,
    "lines_with_measured_english": 1684
   },
   "test": {
@@ -164,7 +164,7 @@
    "found_pct": 98.4,
    "same_as_english_pct": 97.5,
    "lines_with_known_english": 6692,
-   "amount_match_pct": 95.0,
+   "amount_match_pct": 95.1,
    "lines_with_measured_english": 1973
   }
  }

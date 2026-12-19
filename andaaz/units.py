@@ -80,6 +80,9 @@ UNIT_WORDS: dict[str, str] = {
     # pieces
     "piece": "piece", "pieces": "piece", "nos": "piece", "pcs": "piece", "dana": "piece", "dane": "piece",
     "kali": "piece", "kaliyan": "piece", "कली": "piece", "कलियां": "piece", "टुकड़ा": "piece", "tukda": "piece",
+    "टुकडा": "piece", "टुकड़े": "piece", "टुकडे": "piece", "tukde": "piece",
+    # "1 इंच का टुकड़ा अदरक": an inch-long piece of a root or stick counts as one piece
+    "इंच": "piece", "inch": "piece",
 }
 
 # phrases with no usable amount -> grams is None, confidence low
@@ -218,7 +221,8 @@ def parse_quantity(phrase: str) -> tuple[float | None, str | None]:
             continue
         if t in UNIT_WORDS and unit is None:
             unit = UNIT_WORDS[t]
-    if qty is None and (adjust or unit):
+    # "कप" alone can mean one cup, but "ग्राम" alone says no amount at all
+    if qty is None and (adjust or (unit and unit not in ("g", "kg", "ml", "l"))):
         qty = 1.0
     if qty is not None:
         qty += adjust

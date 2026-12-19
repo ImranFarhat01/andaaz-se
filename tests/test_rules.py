@@ -158,3 +158,27 @@ def test_optional_extras_are_not_listed():
 def test_group_word_dropped_when_members_named():
     keys = set(_amounts("ड्राई फ्रूट्स में काजू और बादाम डालेंगे"))
     assert "mixed_nuts" not in keys and {"cashews", "almonds"} <= keys
+
+
+def _phrases(*lines):
+    from andaaz.rules import extract
+    tr = {"segments": [{"t": i * 3, "end": i * 3 + 3, "text": t} for i, t in enumerate(lines)]}
+    return {i["name"]: i["phrase"] for i in extract(tr)["ingredients"]}
+
+
+def test_pronoun_and_hedges_between_amount_and_name():
+    p = _phrases("तेल डालने के बाद 1/4 कटोरी मैंने मूंगफली डाला है",
+                 "एक टेबल स्पून भर के बल्कि उससे भी थोड़ा ज्यादा मैंने सांभर मसाला डाला है")
+    assert p["peanuts"] == "1/4 कटोरी"
+    assert p["sambar_powder"].startswith("एक टेबल स्पून")
+
+
+def test_inch_piece_and_bare_gram():
+    from andaaz.units import convert_measure, parse_quantity
+    assert convert_measure("1 इंच का टुकड़ा", "ginger").grams == 10
+    assert parse_quantity("ग्राम") == (None, "g")
+
+
+def test_bare_dhaniya_in_spoons_is_powder():
+    assert "coriander_powder" in _phrases("एक छोटा चम्मच धनिया डालेंगे")
+    assert "coriander_leaves" in _phrases("थोड़ा सा हरा धनिया")

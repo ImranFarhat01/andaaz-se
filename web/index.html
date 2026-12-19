@@ -683,7 +683,7 @@ function drawWatch() {
   <div class="watch">
     <div>
       <div class="player">${YT_ID.test(v.id || "")
-        ? `<iframe id="player" src="https://www.youtube-nocookie.com/embed/${v.id}?rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Recipe video"></iframe>`
+        ? `<iframe id="player" src="https://www.youtube-nocookie.com/embed/${v.id}?rel=0" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen title="Recipe video"></iframe>`
         : `<div class="noplayer">${isRec(r.id) ? "Your recording was measured on this computer and isn't stored as a video here." : "Made from an uploaded caption file, so there is no video to play."}</div>`}</div>
       <h1>${esc(r.title || "Recipe")}</h1>
       <div class="owner">
