@@ -33,6 +33,7 @@ def aws(tmp_path, monkeypatch):
     monkeypatch.setattr(service, "_table", lambda: table)
     monkeypatch.setattr(service, "STORE", tmp_path)          # Lambda's /tmp
     monkeypatch.setenv("AWS_LAMBDA_FUNCTION_NAME", "AndaazSe-Api")
+    monkeypatch.setenv("LAMBDA_TASK_ROOT", "/var/task")
     return table
 
 

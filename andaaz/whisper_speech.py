@@ -45,3 +45,15 @@ def transcribe_whisper(audio: Path, size: str | None = None) -> dict:
         print(f"  {int(s.start // 60)}:{int(s.start % 60):02d}  {s.text.strip()[:70]}")
     return {"job": None, "backend": f"whisper:{size}", "language": "hi",
             "text": " ".join(s["text"] for s in segments), "segments": segments, "words": words}
+
+
+if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser(description="Download the Whisper model once, so the first home video doesn't wait.")
+    ap.add_argument("--download", nargs="?", const=MODEL_SIZE, default=MODEL_SIZE, metavar="SIZE",
+                    help="tiny | base | small (default) | medium")
+    size = ap.parse_args().download
+    print(f"Downloading Whisper '{size}' (once; it is cached after this)...")
+    _model(size)
+    print(f"Ready. Home videos will use Whisper '{size}'. "
+          f"Set ANDAAZ_WHISPER_MODEL={size} if you picked a size other than the default.")

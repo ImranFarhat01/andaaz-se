@@ -514,6 +514,8 @@ function amountText(i, f = factor) {
 }
 const thumb = (id) => YT_ID.test(id || "") ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : "";
 const isMine = (id) => /^(rec|upload)-/.test(id || "");
+const isRec = (id) => /^rec-/.test(id || "");
+const mineLabel = (id) => (isRec(id) ? "Your recording" : "Your caption file");
 
 /* ---------- API ---------- */
 async function api(path, opts) {
@@ -548,7 +550,7 @@ function vcard(r) {
     <div class="thumb"><div class="ph">${PLAY}${img ? "" : " My recording"}</div>${img ? `<img src="${img}" alt="" loading="lazy" onerror="this.remove()">` : ""}
       ${r.ingredients != null ? `<span class="tag">${Number(r.ingredients)} ingredients</span>` : `<span class="tag l">Try it</span>`}</div>
     <div class="vmeta"><span class="avatar" style="background:${colorFor(r.channel || r.title)}">${esc((r.channel || r.title || "?").trim()[0] || "?")}</span>
-      <div><h3>${esc(r.title || r.id)}</h3><p>${esc(r.channel || (isMine(r.id) ? "Your recording" : "YouTube"))}</p>
+      <div><h3>${esc(r.title || r.id)}</h3><p>${esc(r.channel || (isMine(r.id) ? mineLabel(r.id) : "YouTube"))}</p>
       <p>${r.ingredients != null ? `${Number(r.steps) || 0} steps · measured` : "Not measured yet"}</p></div></div></a>`;
 }
 function drawGrid() {
@@ -668,13 +670,13 @@ function drawWatch() {
   const n = r.ingredients.length, measured = r.ingredients.filter((i) => i.amount != null).length;
   const sure = r.ingredients.filter((i) => i.confidence !== "low").length;
   const pct = (a) => (n ? Math.round((100 * a) / n) : 0);
-  const ch = v.channel || (isMine(r.id) ? "Your recording" : "");
+  const ch = v.channel || (isMine(r.id) ? mineLabel(r.id) : "");
   $("v-watch").innerHTML = `
   <div class="watch">
     <div>
       <div class="player">${YT_ID.test(v.id || "")
         ? `<iframe id="player" src="https://www.youtube-nocookie.com/embed/${v.id}?rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Recipe video"></iframe>`
-        : `<div class="noplayer">${isMine(r.id) ? "Your recording was measured on this computer and isn't stored as a video here." : "Made from an uploaded caption file, so there is no video to play."}</div>`}</div>
+        : `<div class="noplayer">${isRec(r.id) ? "Your recording was measured on this computer and isn't stored as a video here." : "Made from an uploaded caption file, so there is no video to play."}</div>`}</div>
       <h1>${esc(r.title || "Recipe")}</h1>
       <div class="owner">
         <div class="who">${ch ? `<span class="avatar" style="background:${colorFor(ch)}">${esc(ch.trim()[0])}</span><div><b>${esc(ch)}</b><span>${r.meta?.seconds != null ? `Measured in ${r.meta.seconds} s` : ""}</span></div>` : ""}</div>

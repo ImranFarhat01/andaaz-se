@@ -26,6 +26,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 MAX_REQUEST = 10 * 1024 * 1024   # API Gateway payload quota
 MAX_RESPONSE = 6 * 1024 * 1024   # Lambda synchronous response limit
+MAX_VIDEO = 300_000_000          # home videos: on AWS these go to S3 by presigned URL, not API Gateway
 TIMEOUT_S = 29
 MEMORY_MB = 512
 
@@ -75,7 +76,11 @@ def invoke(event: dict, out=sys.stdout) -> dict:
                 "body": json.dumps({"message": "Internal Server Error"})}
     ms = (time.perf_counter() - t0) * 1000
     if ms > TIMEOUT_S * 1000:
-        print(f"Task timed out after {TIMEOUT_S:.2f} seconds", file=out)
+        if event.get("rawPath") == "/api/videos":
+            print(f"Speech took {ms / 1000:.0f} s: on AWS this runs as an async job (S3 upload -> "
+                  "Step Functions -> speech), not inside the 29 s API call", file=out)
+        else:
+            print(f"Task timed out after {TIMEOUT_S:.2f} seconds", file=out)
     if len(resp.get("body") or "") > MAX_RESPONSE:
         resp = {"statusCode": 502, "headers": {"Content-Type": "application/json"},
                 "body": json.dumps({"message": "Response payload size exceeded maximum allowed payload size"})}
@@ -90,7 +95,13 @@ class Gateway(BaseHTTPRequestHandler):
 
     def _any(self, method: str) -> None:
         n = int(self.headers.get("Content-Length") or 0)
-        if n > MAX_REQUEST:
+        video = self.path.split("?")[0] == "/api/videos"
+        if video and n > MAX_REQUEST:
+            # On AWS a clip this size goes straight to S3 with a presigned upload, not through
+            # API Gateway; locally we let it through and say so.
+            print(f"[s3-upload] {n / 1e6:.1f} MB video: on AWS this goes to S3 via a presigned URL",
+                  file=sys.stderr, flush=True)
+        if n > (MAX_VIDEO if video else MAX_REQUEST):
             return self._send({"statusCode": 413, "headers": {"Content-Type": "application/json"},
                                "body": json.dumps({"message": "Request Entity Too Large"})})
         body = self.rfile.read(n) if n else b""

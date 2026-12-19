@@ -1,2 +1,6 @@
-# Optional: local Hindi speech-to-text (~60 MB of packages + model download on first run)
+# Optional: offline Hindi speech-to-text for home videos with no captions.
+# ~93 MB of packages on Windows; the model downloads once on first use
+# (small ~480 MB, base ~145 MB). Pre-fetch it with: python -m andaaz.whisper_speech --download
+# faster-whisper decodes video itself through PyAV, so ffmpeg is not required.
 faster-whisper>=1.2
+av>=11,<17   # PyAV 17+ dropped an argument faster-whisper 1.2 still passes

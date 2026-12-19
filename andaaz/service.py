@@ -126,16 +126,21 @@ def recipe_from_video(data: bytes, suffix: str = ".webm", title: str = "") -> di
     video.write_bytes(data)
     try:
         from .whisper_speech import transcribe_whisper
-        audio = media.extract_audio(video, folder / f"{rid}.flac")
+        try:
+            audio = media.extract_audio(video, folder / f"{rid}.flac")
+        except (SystemExit, FileNotFoundError):
+            # No ffmpeg on this computer: faster-whisper decodes the video itself (PyAV),
+            # so a home video still works without a separate ffmpeg install.
+            audio = video
         transcript = transcribe_whisper(audio)
     except (ImportError, SystemExit, FileNotFoundError) as e:
-        if os.environ.get("AWS_LAMBDA_FUNCTION_NAME"):
+        if os.environ.get("LAMBDA_TASK_ROOT"):   # set only inside real AWS Lambda
             raise SpeechUnavailable(
                 "Recorded videos need Amazon Transcribe, which isn't switched on for this deployment yet. "
                 "Paste a YouTube link, or upload the video's .vtt captions instead.") from e
         raise SpeechUnavailable(
             "Recording saved, but speech-to-text isn't set up on this computer. Install it once with "
-            "`pip install -r requirements-whisper.txt` (and ffmpeg), or deploy to AWS to use Amazon Transcribe.") from e
+            "`pip install -r requirements-whisper.txt`, or deploy to AWS to use Amazon Transcribe.") from e
     except subprocess.CalledProcessError as e:
         raise ValueError("Couldn't read that video file. Try recording again or upload an mp4.") from e
     recipe = recipe_from_transcript(transcript, {"id": rid, "title": title or "My recorded recipe"}, speech="whisper")
