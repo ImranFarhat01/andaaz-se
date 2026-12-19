@@ -66,3 +66,16 @@ jobs:
         run: cdk synth -q
         env:
           CDK_DISABLE_CLI_TELEMETRY: "true"
+      - name: AWS SAM template validates (offline, no credentials)
+        run: |
+          pip install aws-sam-cli
+          sam validate --lint -t template.yaml --region us-east-1
+          sam local generate-event apigateway http-api-proxy --method GET --path api/health > ev.json
+          python -m andaaz.local_lambda --event ev.json
+        env:
+          SAM_CLI_TELEMETRY: "0"
+      - name: Keep the synthesized CloudFormation template
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudformation-template
+          path: infra/cdk.out/AndaazSe.template.json

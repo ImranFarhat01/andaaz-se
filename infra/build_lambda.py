@@ -1,7 +1,7 @@
 """Build the Lambda code folder (infra/build/api) without Docker.
 
 Copies the andaaz package, data, vocab and web files, then pip-installs the
-pure-Python runtime dependency (yt-dlp) next to them. boto3 is already in the
+pure-Python runtime dependencies (yt-dlp, Powertools for AWS Lambda) next to them. boto3 is already in the
 Lambda runtime. Works on Windows, macOS, Linux and CloudShell.
 
     python infra/build_lambda.py
@@ -27,7 +27,7 @@ def build() -> Path:
                         ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "labels"))
     subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "--target", str(OUT),
                     "--platform", "manylinux2014_x86_64", "--only-binary=:all:",
-                    "--python-version", "3.12", "yt-dlp"], check=True)
+                    "--python-version", "3.12", "yt-dlp", "aws-lambda-powertools"], check=True)
     return OUT
 
 

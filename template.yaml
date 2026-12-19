@@ -1,0 +1,72 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Andaaz Se (AWS SAM): Hindi cooking video -> measured recipe. Same Lambda handler and table as the CDK app
+  in infra/ (the CDK app adds alarms, a dashboard and a budget). Build the code folder first:
+  python infra/build_lambda.py
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [x86_64]
+    MemorySize: 512
+    Timeout: 29
+    Tracing: Active
+    Environment:
+      Variables:
+        POWERTOOLS_SERVICE_NAME: andaaz-se
+        POWERTOOLS_METRICS_NAMESPACE: AndaazSe
+
+Resources:
+  Recipes:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: id, AttributeType: S}]
+      KeySchema: [{AttributeName: id, KeyType: HASH}]
+
+  Api:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: infra/build/api
+      Handler: andaaz.handlers.api
+      Environment:
+        Variables:
+          ANDAAZ_TABLE: !Ref Recipes
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:Scan]
+              Resource: !GetAtt Recipes.Arn
+      Events:
+        All:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+
+  Http:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 10
+        ThrottlingRateLimit: 5
+      CorsConfiguration:
+        AllowOrigins: ["*"]
+        AllowMethods: [GET, POST]
+        AllowHeaders: [content-type]
+
+  ApiLogs:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${Api}
+      RetentionInDays: 7
+
+Outputs:
+  Url:
+    Description: Open this in a browser
+    Value: !Sub https://${Http}.execute-api.${AWS::Region}.${AWS::URLSuffix}/
+  TableName:
+    Value: !Ref Recipes

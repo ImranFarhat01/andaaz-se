@@ -33,7 +33,7 @@ flowchart LR
   U[Browser] -->|HTTPS| APIGW[Amazon API Gateway<br/>HTTP API, throttled]
   APIGW --> L[AWS Lambda<br/>Python 3.12, X-Ray]
   L -->|Hindi captions| YT[(YouTube)]
-  L --> P[Parser + unit conversion<br/>plain Python, 96 tests]
+  L --> P[Parser + unit conversion<br/>plain Python, 99 tests]
   P --> DB[(Amazon DynamoDB<br/>recipes)]
   L --> CW[Amazon CloudWatch<br/>JSON logs, alarms, dashboard]
   CW --> SNS[Amazon SNS<br/>e-mail alerts]
@@ -66,6 +66,27 @@ python -m andaaz.server                               # open http://localhost:80
 ```
 
 The page works like a video site: paste a Hindi recipe link in the search bar (or press **Try it on gajar ka halwa**). The watch page shows the video, ingredient cards (grams, the cook's words, confidence, ▶ timestamp), the method as clickable chapters with a हिंदी / English switch, and a full-screen **Cook mode** (one step per screen, arrow keys or swipe, keeps the screen awake). **Record** films a recipe with your camera (or takes a video file) and measures it with Whisper on your computer; on AWS this becomes Amazon Transcribe. You can scale the recipe (×½ to ×4), copy the list, download JSON or print it. If YouTube refuses the caption download, upload the `.vtt` file instead.
+
+## Run it on AWS tooling, with no AWS account
+
+The same Lambda function that the cloud deploy uses runs on your laptop, behind a local API Gateway (HTTP API, payload 2.0) emulator. No AWS account, no credentials, no Docker, about 1 MB to download (Powertools for AWS Lambda).
+
+```bash
+python -m andaaz.local_lambda          # open http://localhost:3000
+```
+
+Each click in the browser becomes a real API Gateway event. The handler `andaaz.handlers.api` runs with a Lambda context, and the console shows what CloudWatch Logs would show: `START` / `END` / `REPORT` lines, structured JSON logs from Powertools with the Lambda context, and CloudWatch Embedded Metric Format metrics (`RecipesCreated`, `IngredientsFound`, `AmountsGiven`, `CaptionFixes`). Limits match the cloud: 10 MB request, 6 MB response, 29 s.
+
+AWS open-source tools used, all free and offline:
+
+| Tool | What it does here | Needs an account? |
+| --- | --- | --- |
+| Powertools for AWS Lambda (Python) | structured logs, EMF metrics, Lambda context in every log line | no |
+| AWS SDK for Python (boto3) | DynamoDB storage when `ANDAAZ_TABLE` is set | only to reach AWS |
+| AWS CDK (`infra/`) | the whole stack as code; `cdk synth` writes the CloudFormation template (runs in CI on every push; the template is kept as a build artifact) | no |
+| AWS SAM CLI (`template.yaml`) | `sam validate --lint` and `sam local generate-event` work offline; the generated event can be replayed with `python -m andaaz.local_lambda --event ev.json` | no |
+
+Optional: `sam local start-api` runs the handler in the official Lambda container, but it needs Docker Desktop and the Lambda Python image (roughly 1 GB to download in all), so the emulator above is the light path.
 
 ## API
 
@@ -119,7 +140,7 @@ cdk deploy -c alertEmail=you@example.com   # optional: alarm and budget e-mails
 ## Tests
 
 ```bash
-pytest -q                                  # 96 tests: units, parser, method, captions, questions, API, eval
+pytest -q                                  # 99 tests: units, parser, method, captions, questions, API, eval
 pip install -r infra/requirements.txt && python infra/build_lambda.py
 pytest -q infra/tests -c /dev/null         # CDK assertions (IAM, alarms, throttling, S3)
 python -m andaaz.ablation --captions <dir> --json data/eval_summary.json   # ablation table
