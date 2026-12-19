@@ -522,7 +522,7 @@ async function api(path, opts) {
   const res = await fetch(path, opts);
   let body = null;
   try { body = await res.json(); } catch { /* not JSON */ }
-  if (!res.ok) throw new Error(body?.error || `Server error (${res.status})`);
+  if (!res.ok) throw Object.assign(new Error(body?.error || `Server error (${res.status})`), { status: res.status });
   return body;
 }
 async function loadList() {
@@ -615,7 +615,15 @@ async function openRecipe(id) {
   loading(true);
   $("v-watch").innerHTML = `<div class="watch"><div><div class="player skeleton"></div><div class="skeleton" style="height:24px;margin:14px 0;width:60%"></div><div class="skeleton" style="height:120px"></div></div><div class="skeleton" style="height:420px"></div></div>`;
   try { current = await api(`/api/recipes/${encodeURIComponent(id)}`); factor = 1; drawWatch(); }
-  catch (err) { $("v-watch").innerHTML = ""; setStatus(err.message, "error"); }
+  catch (err) {
+    $("v-watch").innerHTML = "";
+    loading(false);
+    /* A sample or shared link that this computer hasn't measured yet: measure it now from YouTube. */
+    if (err.status === 404 && YT_ID.test(id)) {
+      return create({ url: `https://youtu.be/${id}` }, "First time on this computer: reading the video's Hindi captions and measuring…");
+    }
+    setStatus(err.message, "error");
+  }
   finally { loading(false); }
 }
 function askBlock(i) {
