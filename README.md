@@ -38,13 +38,13 @@ flowchart LR
   classDef ready fill:#fff4e5,stroke:#ef6c00,stroke-dasharray:6 4,color:#111
   classDef off fill:#f4f4f4,stroke:#999,stroke-dasharray:2 3,color:#555
 
-  U["Browser<br/>web/index.html<br/>recordings kept in IndexedDB, PDF"]:::today
+  U["Browser<br/>web/index.html<br/>video + voice recordings in IndexedDB<br/>sound-wave player, PDF"]:::today
   LOC["Local API Gateway emulator<br/>python -m andaaz.local_lambda"]:::today
   APIGW["Amazon API Gateway<br/>HTTP API, throttled"]:::ready
 
   subgraph L ["AWS Lambda handler: andaaz.handlers.api (Powertools logs + EMF metrics)"]
-    SRC["① Hindi transcript<br/>YouTube captions (yt-dlp) · .vtt upload<br/>· Whisper for recordings (laptop)"]:::today
-    P["② Parser + units table<br/>rules.py, units.json<br/>plain Python, 110 tests, no AI"]:::today
+    SRC["① Hindi transcript<br/>YouTube captions (yt-dlp) · .vtt upload<br/>· Whisper for video or voice notes<br/>(mp3, m4a, wav, WhatsApp .opus; laptop)"]:::today
+    P["② Parser + units table<br/>rules.py, units.json<br/>plain Python, 112 tests, no AI"]:::today
     F["③ Confidence + readable steps<br/>हिंदी + English, cook's words kept<br/>fusion.py, method.py, assist.py"]:::today
     TR["Amazon Transcribe /<br/>Translate / Bedrock"]:::off
     SRC --> P --> F
@@ -117,7 +117,7 @@ Optional: `sam local start-api` runs the handler in the official Lambda containe
 | `GET` | `/api/recipes/<id>` | one recipe |
 | `POST` | `/api/recipes/<id>/captions` | `{"edits": [{"seg": 4, "text": "…"}]}` → recipe rebuilt from corrected captions |
 | `GET` | `/api/accuracy` | evaluation and ablation numbers (`data/eval_summary.json`) |
-| `POST` | `/api/videos?title=…` | raw video body (`video/webm`, `video/mp4`, …) → recipe via Whisper; 501 with setup help if Whisper isn't installed |
+| `POST` | `/api/videos?title=…` | raw video or audio body (`video/webm`, `video/mp4`, `audio/mpeg`, `audio/ogg`, `audio/opus`, `audio/mp4`, `audio/wav`, …) → recipe via Whisper; 501 with setup help if Whisper isn't installed |
 | `GET` | `/api/health` | `{"ok": true, "version": 5}` |
 
 Errors are always `{"error": "...", "code": "...", "request_id": "..."}` with a fitting status: 400 bad input, 413 too large, 422 no Hindi captions, 502 YouTube refused, 500 never leaks internals.
@@ -191,7 +191,7 @@ cdk deploy -c alertEmail=you@example.com   # optional: alarm and budget e-mails
 ## Tests
 
 ```bash
-pytest -q                                  # 110 tests: units, parser, method, captions, questions, API, eval
+pytest -q                                  # 112 tests: units, parser, method, captions, questions, API, eval
 pip install -r infra/requirements.txt && python infra/build_lambda.py
 pytest -q infra/tests -c /dev/null         # CDK assertions (IAM, alarms, throttling, S3)
 python -m andaaz.ablation --captions <dir> --json data/eval_summary.json   # ablation table

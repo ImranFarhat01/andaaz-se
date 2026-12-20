@@ -23,7 +23,7 @@ flowchart LR
   classDef ready fill:#fff4e5,stroke:#ef6c00,stroke-dasharray:6 4,color:#111
   classDef off fill:#f4f4f4,stroke:#999,stroke-dasharray:2 3,color:#555
 
-  UI["Browser<br/>web/index.html<br/>watch page, cook mode, print to PDF<br/>katori size + step edits in localStorage<br/>your recordings + thumbnails in IndexedDB"]:::today
+  UI["Browser<br/>web/index.html<br/>watch page, cook mode, print to PDF<br/>katori size + step edits in localStorage<br/>video + voice recordings in IndexedDB<br/>sound-wave player for voice notes"]:::today
 
   subgraph entry ["Entry: same API Gateway v2 event either way"]
     LOC["local_lambda.py<br/>HTTP API emulator, :3000<br/>10 MB / 6 MB / 29 s limits"]:::today
@@ -37,7 +37,7 @@ flowchart LR
     subgraph ingest ["1. Get a timed Hindi transcript"]
       YT["youtube.py + yt-dlp<br/>Hindi captions only (a few KB),<br/>never the video"]:::today
       VTT["Uploaded .vtt<br/>(if YouTube refuses)"]:::today
-      REC["Recorded / uploaded video<br/>ffmpeg → faster-whisper 'small'<br/>kitchen-word prompt (laptop only)"]:::today
+      REC["Recorded or uploaded video / voice note<br/>mp3, m4a, wav, ogg, WhatsApp .opus<br/>ffmpeg → faster-whisper 'small'<br/>kitchen-word prompt (laptop only)"]:::today
       TR["Amazon Transcribe hi-IN<br/>(the AWS path for recordings)"]:::off
       CAP["captions.py<br/>timed segments"]:::today
     end
@@ -49,7 +49,7 @@ flowchart LR
     end
 
     subgraph enrich ["3. Make it cookable"]
-      METH["method.py<br/>readable steps हिंदी + English (rules)<br/>repeats merged, cook's words kept<br/>⏱ time, 🔥 heat, 👀 cue"]:::today
+      METH["method.py<br/>readable steps हिंदी + English (rules)<br/>familiar commands (डालो, मिलाओ) = steps<br/>repeats merged, cook's words kept<br/>⏱ time, 🔥 heat, 👀 cue"]:::today
       ASSIST["assist.py<br/>caption-fix flags, 3-tap questions,<br/>typical ranges from data/priors.json"]:::today
       TRL["Amazon Translate or Bedrock<br/>ANDAAZ_TRANSLATE, falls back to rules"]:::off
     end
@@ -66,7 +66,7 @@ flowchart LR
   APIGW -.-> H
   H --> R
   R --> YT & VTT
-  R -->|"POST /api/videos"| REC
+  R -->|"POST /api/videos<br/>video or audio"| REC
   R -.-> TR
   YT --> CAP
   VTT --> CAP
@@ -86,7 +86,7 @@ What each request does:
 | --- | --- |
 | `POST /api/recipes` `{url}` | yt-dlp fetches Hindi captions → parser → units → confidence → method → store |
 | `POST /api/recipes` `{vtt}` | same, starting from the uploaded captions |
-| `POST /api/videos` | ffmpeg + Whisper on the laptop; on Lambda it answers 501 with help until Transcribe is enabled |
+| `POST /api/videos` | a video or a voice note (mp3, m4a, wav, ogg, WhatsApp .opus): ffmpeg + Whisper on the laptop; on Lambda it answers 501 with help until Transcribe is enabled |
 | `POST /api/recipes/<id>/captions` | applies your caption fixes to the stored transcript and rebuilds the recipe |
 | `GET /api/accuracy` | returns `data/eval_summary.json` (section 3) |
 
@@ -155,7 +155,7 @@ flowchart LR
 
   GIT["git push"]:::today
   subgraph ci ["GitHub Actions CI (every push)"]
-    LINT["ruff + pytest<br/>110 tests, Python matrix"]:::today
+    LINT["ruff + pytest<br/>112 tests, Python matrix"]:::today
     PKG["infra/build_lambda.py<br/>Lambda zip, no Docker"]:::today
     SMOKE["Smoke test: packaged handler<br/>answers a real API Gateway event"]:::today
     SYN["AWS CDK synth + infra tests<br/>(least-privilege IAM asserted)"]:::today
