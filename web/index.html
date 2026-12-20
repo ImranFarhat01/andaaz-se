@@ -490,6 +490,11 @@ table.fc code { font-size: 12px; color: var(--ink2); word-break: break-word; }
       <div class="tablewrap"><table class="fc"><thead><tr><th>Situation</th><th>What Andaaz Se does</th><th>Test</th></tr></thead><tbody><tr><td>The YouTube video has no Hindi captions</td><td>Says so plainly (422) and offers two ways on: upload a .vtt file or record the video</td><td><code>test_api::test_no_captions_is_422</code></td></tr><tr><td>YouTube blocks the caption download</td><td>Returns 502 with &quot;upload the .vtt instead&quot;, never a blank page</td><td><code>test_api::test_youtube_block_is_502_and_crash_is_500</code></td></tr><tr><td>A bad link, a wrong file type or a huge request</td><td>Rejects it with a clear message and an error code (400 / 413)</td><td><code>test_api::test_rejects_bad_input</code></td></tr><tr><td>A home video with no captions at all</td><td>Whisper turns the speech into text on your computer; if Whisper isn&#x27;t installed, a 501 says how to set it up</td><td><code>test_api::test_recorded_video_goes_through_whisper, test_api::test_video_upload_validation_and_no_whisper</code></td></tr><tr><td>A voice note instead of a video (WhatsApp .opus, mp3, m4a, wav)</td><td>Same path as a video: Whisper, then the parser</td><td><code>test_api::test_voice_only_recording_is_accepted</code></td></tr><tr><td>A recipe typed instead of spoken, or typed in English/Hinglish</td><td>Hindi text goes through the same parser and step builder; other text gets a clear &quot;write it in Hindi&quot; (400)</td><td><code>test_api::test_typed_hindi_recipe</code></td></tr><tr><td>A recorded video on AWS Lambda before Transcribe is switched on</td><td>Explains why and suggests a YouTube link or a .vtt</td><td><code>test_lambda_aws::test_recorded_video_on_lambda_explains_itself</code></td></tr><tr><td>The AWS SDK isn&#x27;t installed on this computer</td><td>The local app still runs; AWS code loads only when it is used</td><td><code>test_no_boto3::test_offline_path_needs_no_boto3</code></td></tr><tr><td>Amazon Transcribe is blocked on the account</td><td>Falls back to a speech model on Amazon Bedrock</td><td><code>test_speech_fallback::test_fallback_to_bedrock</code></td></tr><tr><td>A vague amount: &quot;थोड़ा&quot;, &quot;स्वाद अनुसार&quot;</td><td>No invented grams: low confidence plus a three-tap question</td><td><code>test_units::test_vague_amounts_have_no_grams, test_assist::test_questions_size_count_and_amount</code></td></tr><tr><td>An ingredient not in the dictionary</td><td>Listed without grams instead of guessed</td><td><code>test_units::test_unknown_ingredient</code></td></tr><tr><td>Misheard caption words (हल्दी/हेल्दी, आता/आटा)</td><td>Flagged for a one-tap fix that rebuilds the recipe; आता after का/की is read as आटा</td><td><code>test_assist::test_caption_flags_find_misheard_words, test_assist::test_correcting_a_caption_rebuilds_the_recipe, test_rules::test_flour_caption_slip_and_bare_atta_after_ragi</code></td></tr><tr><td>A misheard number right before a unit (&quot;तो कप&quot;, &quot;आदा कप&quot;)</td><td>Read as the number it sounds like</td><td><code>test_rules::test_misheard_number_words_before_a_unit</code></td></tr><tr><td>&quot;डाल दो&quot; (put it in), not the number two</td><td>Not read as an amount</td><td><code>test_rules::test_do_after_a_verb_is_not_two</code></td></tr><tr><td>An option or a negation (&quot;या बिना मलाई&quot;, &quot;नहीं&quot;)</td><td>Not listed as an ingredient</td><td><code>test_rules::test_alternatives_and_negations_are_skipped</code></td></tr><tr><td>An optional extra (&quot;आप चाहें तो काजू&quot;)</td><td>Not listed</td><td><code>test_rules::test_optional_extras_are_not_listed</code></td></tr><tr><td>An amount split across two caption lines</td><td>Joined back together</td><td><code>test_rules::test_amount_split_across_caption_lines</code></td></tr><tr><td>The same ingredient added in parts</td><td>Summed, but only when the cook says &quot;more&quot;</td><td><code>test_rules::test_amount_added_in_parts_is_summed</code></td></tr><tr><td>One amount for several items (&quot;ये सारी चीजें 1/4 कप&quot;)</td><td>Given to each item that has no amount of its own</td><td><code>test_rules::test_one_amount_for_a_group, test_rules::test_group_amount_does_not_steal_a_named_amount</code></td></tr><tr><td>One amount sitting between two ingredient names</td><td>Goes to one of them, by whether this cook says amounts before or after names</td><td><code>test_rules::test_amount_between_two_names_goes_by_the_cooks_habit</code></td></tr><tr><td>Both cups and grams said (&quot;आधा कप, वजन में 80 ग्राम&quot;)</td><td>The stated grams win</td><td><code>test_rules::test_stated_weight_beats_cup_measure</code></td></tr><tr><td>A unit with no number (&quot;ग्राम&quot;)</td><td>No amount, instead of &quot;1 g&quot;</td><td><code>test_rules::test_inch_piece_and_bare_gram</code></td></tr><tr><td>The cook never says an amount</td><td>A &quot;usually X–Y g&quot; range, only for a matching dish and never scaled from a minor ingredient</td><td><code>test_assist::test_generic_dish_word_does_not_pick_another_dish, test_assist::test_estimates_never_scale_from_a_minor_ingredient</code></td></tr><tr><td>Nothing was said at all</td><td>An empty recipe, not a crash</td><td><code>test_method::test_empty_transcript</code></td></tr><tr><td>A recipe saved by an older version of the app</td><td>Rebuilt from its saved captions, with no new download</td><td><code>test_lambda_aws::test_old_format_rebuilds_from_stored_transcript</code></td></tr><tr><td>An unexpected server error</td><td>500 with a request id and no stack trace</td><td><code>test_api::test_youtube_block_is_502_and_crash_is_500</code></td></tr></tbody></table></div>
     </div>
     <div class="card" style="max-width: 960px; margin-top: 16px">
+      <h2>Videos used, and their creators</h2>
+      <p class="fine">The samples and the test set are public YouTube videos. They belong to their creators: Andaaz Se plays them through YouTube's own player and never downloads or re-hosts them. Any video you measure shows its channel name on its card.</p>
+      <div class="tablewrap"><table class="fc"><thead><tr><th>Video</th><th>Creator (YouTube channel)</th></tr></thead><tbody><tr><td><a href="https://youtu.be/Itmgm80jDJA" target="_blank" rel="noopener">Gajar ka halwa</a></td><td>Kabita's Kitchen</td></tr><tr><td><a href="https://youtu.be/_rB-5afoj38" target="_blank" rel="noopener">Thekua</a></td><td>Kabita's Kitchen</td></tr><tr><td><a href="https://youtu.be/oaG80upQX5U" target="_blank" rel="noopener">Alsi gond laddoo</a></td><td>Cooking Arts By Pooja</td></tr><tr><td><a href="https://youtu.be/bv8GhJsomIQ" target="_blank" rel="noopener">Alsi ke laddu</a></td><td>bharatzkitchen HINDI</td></tr><tr><td><a href="https://youtu.be/scqJKXyc_kI" target="_blank" rel="noopener">Sarson ka saag &amp; makke ki roti</a></td><td>NishaMadhulika</td></tr><tr><td><a href="https://youtu.be/b5bd57OPBZA" target="_blank" rel="noopener">Til ke laddoo</a></td><td>Kunal Kapur</td></tr><tr><td><a href="https://youtu.be/TqftpXbHhdo" target="_blank" rel="noopener">Ragi laddoo</a></td><td>NishaMadhulika</td></tr><tr><td><a href="https://youtu.be/qdUZUE_cqEw" target="_blank" rel="noopener">Gond pak</a></td><td>NishaMadhulika</td></tr><tr><td><a href="https://youtu.be/n3KHtEVimes" target="_blank" rel="noopener">Eggless Christmas plum cake</a></td><td>Traditional Kitchen Recipes</td></tr><tr><td><a href="https://youtu.be/2oAwtUHsu0Y" target="_blank" rel="noopener">Idiyappam</a></td><td>Masala Kitchen</td></tr></tbody></table></div>
+    </div>
+    <div class="card" style="max-width: 960px; margin-top: 16px">
       <h2>How accurate is it?</h2>
       <p>Measured against the amounts written in each video's description. Held-out videos were scored before any change was made for them.</p>
       <div id="acc"><p class="empty">Loading…</p></div>
@@ -527,8 +532,10 @@ const PLAY = '<svg class="i s" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></sv
 const SAMPLES = [
   { id: "Itmgm80jDJA", title: "Gajar ka halwa", channel: "Kabita's Kitchen" },
   { id: "_rB-5afoj38", title: "Thekua", channel: "Kabita's Kitchen" },
-  { id: "scqJKXyc_kI", title: "Sarson ka saag & makke ki roti", channel: "YouTube" },
+  { id: "scqJKXyc_kI", title: "Sarson ka saag & makke ki roti", channel: "NishaMadhulika" },
 ];
+/* who made it: the channel YouTube gave us, else the known sample's channel, else what kind of recipe it is */
+const creator = (r) => r.channel || r.video?.channel || SAMPLES.find((x) => x.id === r.id)?.channel || (isMine(r.id) ? mineLabel(r.id) : "YouTube");
 const COLORS = ["#E8590C", "#2F7A4A", "#7048E8", "#1C7ED6", "#C2255C", "#0C8599", "#E67700"];
 const colorFor = (s) => COLORS[[...String(s || "?")].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
 let current = null, list = [], factor = 1, tab = "ingredients", filter = "all", cookAt = 0, activeStep = -1;
@@ -623,8 +630,8 @@ function vcard(r, k, n) {
   return `<div class="vwrap" data-card="${esc(r.id)}"><a class="vcard" href="#/watch/${encodeURIComponent(r.id)}">
     <div class="thumb">${ph}${img ? `<img src="${img}" alt="" loading="lazy" onerror="this.remove()">` : ""}
       ${r.ingredients != null ? `<span class="tag">${Number(r.ingredients)} ingredients</span>` : `<span class="tag l">Try it</span>`}</div>
-    <div class="vmeta"><span class="avatar" style="background:${colorFor(r.channel || r.title)}">${esc((r.channel || r.title || "?").trim()[0] || "?")}</span>
-      <div><h3>${esc(r.title || r.id)}</h3><p>${esc(r.channel || (isMine(r.id) ? mineLabel(r.id) : "YouTube"))}</p>
+    <div class="vmeta"><span class="avatar" style="background:${colorFor(creator(r))}">${esc((creator(r) || "?").trim()[0] || "?")}</span>
+      <div><h3>${esc(r.title || r.id)}</h3><p>${esc(creator(r))}</p>
       <p>${r.ingredients != null ? `${Number(r.steps) || 0} steps · measured` : "Not measured yet"}</p></div></div></a>
     ${menuBtn(r)}</div>`;
 }
@@ -881,7 +888,7 @@ function drawWatch() {
   const n = r.ingredients.length, measured = r.ingredients.filter((i) => i.amount != null).length;
   const sure = r.ingredients.filter((i) => i.confidence !== "low").length;
   const pct = (a) => (n ? Math.round((100 * a) / n) : 0);
-  const ch = v.channel || (isMine(r.id) ? mineLabel(r.id) : "");
+  const ch = creator(r);
   $("v-watch").innerHTML = `
   <div class="watch">
     <div>
@@ -974,7 +981,7 @@ function printRecipe() {
   /* a clean one-page sheet for the browser's "Save as PDF": no extra library */
   const r = current, v = r.video || {}, hi = lang === "hi";
   const src = YT_ID.test(v.id || "") ? `https://youtu.be/${v.id}` : "";
-  const by = [v.channel || (isMine(r.id) ? mineLabel(r.id) : ""), src].filter(Boolean).map(esc).join(" · ");
+  const by = [creator(r), src].filter(Boolean).map(esc).join(" · ");
   const rows = r.ingredients.map((i) => `<tr><td>${esc(i.name)}${i.name_hi ? ` <span lang="hi">(${esc(i.name_hi)})</span>` : ""}</td>
     <td class="amt">${esc(amountText(i))}</td><td class="said" lang="hi">${i.phrase ? `“${esc(i.phrase)}”` : ""}</td></tr>`).join("");
   const steps = (r.method || []).map((st, k) => `<li ${hi ? 'lang="hi"' : ""}>${esc(stepText(st, k))}${st.t != null ? ` <span class="said">(${fmtT(st.t)})</span>` : ""}</li>`).join("");
@@ -995,7 +1002,7 @@ function drawMore() {
   const el = $("more"); if (!el) return;
   const items = homeItems().filter((r) => r.id !== current?.id).slice(0, 8);
   el.innerHTML = items.map((r) => `<div class="mwrap" data-card="${esc(r.id)}"><a href="#/watch/${encodeURIComponent(r.id)}"><div class="thumb"><div class="ph">${PLAY}</div>${thumb(r.id) ? `<img src="${thumb(r.id)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</div>
-    <div><h4>${esc(r.title || r.id)}</h4><p>${esc(r.channel || (isMine(r.id) ? mineLabel(r.id) : ""))}</p><p>${r.ingredients != null ? `${Number(r.ingredients)} ingredients` : "Try it"}</p></div></a>
+    <div><h4>${esc(r.title || r.id)}</h4><p>${esc(creator(r))}</p><p>${r.ingredients != null ? `${Number(r.ingredients)} ingredients` : "Try it"}</p></div></a>
     ${menuBtn(r)}</div>`).join("");
 }
 function seek(t) {

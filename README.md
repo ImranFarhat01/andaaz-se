@@ -366,17 +366,22 @@ The 4 missing amounts in clip 1 (khoya, cashews, almonds, raisins) are never spo
 
 These public YouTube videos are the samples on the home page and the evaluation set. They belong to their creators. Andaaz Se never downloads, stores or re-hosts a video: it plays through YouTube's official embedded player (views count for the creator), shows the channel name and a link on every recipe, and reads only the video's own captions as a transcript. The caption files are not in this repository. Each label file in `data/labels/` holds only the ingredient amounts the creator published in the description, as ground truth for scoring.
 
-| Video | Creator | Used for |
+| Video | Creator (YouTube channel) | Used for |
 | --- | --- | --- |
 | [Gajar ka halwa](https://youtu.be/Itmgm80jDJA) | Kabita's Kitchen | sample, tuning |
 | [Thekua](https://youtu.be/_rB-5afoj38) | Kabita's Kitchen | sample, tuning |
-| [Alsi gond laddoo](https://youtu.be/oaG80upQX5U) | see video | tuning |
-| [Alsi ke laddu](https://youtu.be/bv8GhJsomIQ) | see video | test |
-| [Sarson ka saag & makke ki roti](https://youtu.be/scqJKXyc_kI) | see video | sample, test |
-| [Til ke laddoo](https://youtu.be/b5bd57OPBZA) | see video | test |
-| [Ragi laddoo](https://youtu.be/TqftpXbHhdo) | Nisha Madhulika | test |
-| [Gond pak](https://youtu.be/qdUZUE_cqEw) | Nisha Madhulika | test |
-| [Eggless Christmas plum cake](https://youtu.be/n3KHtEVimes) | see video | test |
+| [Alsi gond laddoo](https://youtu.be/oaG80upQX5U) | Cooking Arts By Pooja | tuning |
+| [Alsi ke laddu](https://youtu.be/bv8GhJsomIQ) | bharatzkitchen HINDI | test |
+| [Sarson ka saag & makke ki roti](https://youtu.be/scqJKXyc_kI) | NishaMadhulika | sample, test |
+| [Til ke laddoo](https://youtu.be/b5bd57OPBZA) | Kunal Kapur | test |
+| [Ragi laddoo](https://youtu.be/TqftpXbHhdo) | NishaMadhulika | test |
+| [Gond pak](https://youtu.be/qdUZUE_cqEw) | NishaMadhulika | test, shown in screenshots |
+| [Eggless Christmas plum cake](https://youtu.be/n3KHtEVimes) | Traditional Kitchen Recipes | test |
+| [Idiyappam](https://youtu.be/2oAwtUHsu0Y) | Masala Kitchen | tried on my laptop; shown in screenshots ([EVALUATION.md](docs/EVALUATION.md)) |
+| Green Papaya Fry / Raw Papaya Curry | NishaMadhulika | tried on my laptop; shown in screenshots |
+| Dabeli (Kutchi dabeli) | NishaMadhulika | tried on my laptop; shown in screenshots |
+
+The app shows each video's channel name on its card and on the watch page, and plays it through YouTube's own player.
 
 If you made one of these videos and would like it removed, open an issue and it will be taken out.
 
