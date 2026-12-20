@@ -24,7 +24,8 @@ TABLE = os.environ.get("ANDAAZ_TABLE")   # set in Lambda by the CDK stack
 # bump when the recipe format changes, so saved recipes are rebuilt instead of served stale
 VERSION = 10   # bump when parser output changes so saved recipes rebuild
 # history: 2 method, 3 polish, 4 rounding, 5 transcript/flags/questions/estimates/hints,
-# 6 filler words, inch pieces, dhaniya powder, 7 shared amounts, "डाल दो", 8 ata/maida spellings, 9 "तो कप", 10 no YouTube call-to-action steps
+# 6 filler words, inch pieces, dhaniya powder, 7 shared amounts, "डाल दो", 8 ata/maida,
+# 9 "तो कप", 10 no YouTube call-to-action steps
 
 
 def _table():
