@@ -80,3 +80,22 @@ def test_repeats_merge_dish_named_and_oil_check():
     assert any("जांचने" in t for t in texts)
     assert "ठेकुआ को तलें।" in " ".join(texts)
     assert sum(t == "ठेकुआ को तलें।" for t in texts) <= 1
+
+
+def test_spoken_at_a_desk_familiar_commands():
+    """'डालो / गूंध लो' (familiar commands), 'उबले हुए आलू' (a description, not a step),
+    'फिर ...' opens a new step, and 'घी लगाकर सेंको' spreads the ghee and roasts the dish."""
+    from andaaz.service import recipe_from_transcript
+    lines = ["आज मैं आलू पराठा बनाऊंगा।", "दो कटोरी आटा लो, उसमें एक चुटकी नमक और थोड़ा सा घी डालो, और आटा गूंध लो।",
+             "फिर तीन उबले हुए आलू मैश करो, एक छोटी चम्मच लाल मिर्च पाउडर और थोड़ा हरा धनिया मिलाओ।",
+             "अब पराठा बेलो और तवे पर घी लगाकर सेंक लो।"]
+    segs = [{"t": i * 8.0, "end": i * 8 + 6, "text": t} for i, t in enumerate(lines)]
+    r = recipe_from_transcript({"segments": segs}, {"id": "x", "title": "आलू पराठा"}, speech="whisper")
+    got = {i["key"]: i for i in r["ingredients"]}
+    assert got["potato"]["quantity"] == 3 and got["atta"]["unit"] == "katori" and got["salt"]["unit"] == "chutki"
+    assert got["ghee"]["ask"] and got["coriander_leaves"]["ask"]          # vague amounts become questions
+    steps = r["method"]
+    assert len(steps) == 3
+    assert not any("boil" in s["en"] for s in steps)
+    assert "Mash potato" in steps[1]["en"] and "Knead" in steps[0]["en"]
+    assert steps[2]["en"] == "Roll it out. Spread ghee on it. Roast it."

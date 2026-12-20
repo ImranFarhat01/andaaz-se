@@ -91,3 +91,15 @@ def test_recorded_video_goes_through_whisper(monkeypatch):
     status, r = api.handle("POST", "/api/videos", b"v" * 5000, "video/webm", "Mummy ka halwa")
     assert status == 200 and r["id"].startswith("rec-") and r["title"] == "Mummy ka halwa"
     assert {i["key"] for i in r["ingredients"]} == {"carrot", "ghee"} and r["meta"]["speech"] == "whisper"
+
+
+def test_voice_only_recording_is_accepted(monkeypatch):
+    """No kitchen? A phone call on speaker or a WhatsApp voice note goes through the same path."""
+    import andaaz.whisper_speech as ws
+    from andaaz import media
+    monkeypatch.setattr(media, "extract_audio", lambda src, dst, **k: dst)
+    monkeypatch.setattr(ws, "transcribe_whisper", lambda audio, size=None: {"segments": [
+        {"t": 1.0, "end": 4.0, "text": "दो कटोरी आटा और एक चम्मच घी"}]})
+    for ctype in ("audio/webm", "audio/ogg", "audio/mpeg", "audio/x-m4a"):
+        status, r = api.handle("POST", "/api/videos", ctype.encode() * 400, ctype, "Nani ki roti")
+        assert status == 200 and {i["key"] for i in r["ingredients"]} >= {"atta", "ghee"}, ctype

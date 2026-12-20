@@ -425,13 +425,14 @@ table.fc code { font-size: 12px; color: var(--ink2); word-break: break-word; }
           <button type="button" class="btn lg" id="camstart">Turn on camera</button>
           <button type="button" class="recbtn" id="recbtn" disabled aria-label="Start recording"><i></i></button>
           <button type="button" class="btn lg" id="camflip" disabled>Switch camera</button>
+          <button type="button" class="btn lg" id="micstart">Voice only</button>
         </div>
       </div>
       <div class="card">
         <h2 id="rectitle">Record a recipe</h2>
-        <p>Film someone cooking and speaking in Hindi, the way they always do. Andaaz Se writes the amounts down for you.</p>
+        <p>Film someone cooking and speaking in Hindi, the way they always do. No kitchen nearby? Press <b>Voice only</b> and let someone tell the recipe from memory, or put a phone call with Mummy or Nani on speaker. Andaaz Se writes the amounts down for you.</p>
         <ol>
-          <li>Turn on the camera and allow it in your browser.</li>
+          <li>Turn on the camera (or press <b>Voice only</b>) and allow it in your browser.</li>
           <li>Press the red button. Ask the cook to say each ingredient out loud.</li>
           <li>Stop, give it a name, and press <b>Get the recipe</b>.</li>
         </ol>
@@ -445,8 +446,8 @@ table.fc code { font-size: 12px; color: var(--ink2); word-break: break-word; }
         </div>
         <div class="or">or</div>
         <div class="row">
-          <label class="btn" for="vidfile"><svg class="i s" viewBox="0 0 24 24"><path d="M5 20h14v-2H5zm7-16-5 5h3v6h4V9h3z"/></svg>Upload a video</label>
-          <input id="vidfile" type="file" accept="video/*" class="sr-only">
+          <label class="btn" for="vidfile"><svg class="i s" viewBox="0 0 24 24"><path d="M5 20h14v-2H5zm7-16-5 5h3v6h4V9h3z"/></svg>Upload a video or voice note</label>
+          <input id="vidfile" type="file" accept="video/*,audio/*,.opus,.m4a" class="sr-only">
           <label class="btn" for="vtt"><svg class="i s" viewBox="0 0 24 24"><path d="M5 20h14v-2H5zm7-16-5 5h3v6h4V9h3z"/></svg>Upload captions (.vtt)</label>
           <input id="vtt" type="file" accept=".vtt,.srt,text/vtt" class="sr-only">
         </div>
@@ -1103,12 +1104,24 @@ $("cook").addEventListener("touchend", (e) => {
 });
 
 /* ---------- recorder ---------- */
-let stream = null, recorder = null, chunks = [], recBlob = null, facing = "user", tick = null;
-async function startCamera() {
+let stream = null, recorder = null, chunks = [], recBlob = null, facing = "user", tick = null, voiceOnly = false;
+async function startCamera(voice = false) {
   if (!navigator.mediaDevices?.getUserMedia) return setStatus("This browser can't record video. Try Chrome or Edge, or upload a video file.", "error");
   try {
     stopCamera();
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 } }, audio: true });
+    voiceOnly = voice;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia(voice ? { audio: true } : { video: { facingMode: facing, width: { ideal: 1280 } }, audio: true });
+    } catch (err) {
+      /* no webcam, or it's busy: speech is all the parser needs, so fall back to the microphone */
+      if (voice || err.name === "NotAllowedError") throw err;
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true }); voiceOnly = true;
+      toast("No camera found, so this records your voice only. That's all Andaaz Se needs.");
+    }
+    if (voiceOnly) {
+      $("playback").hidden = true; $("cammsg").hidden = false; $("cammsg").textContent = "🎙 Microphone on. Press the red button and say the recipe.";
+      $("recbtn").disabled = false; $("camflip").disabled = true; $("camstart").textContent = "Turn off microphone"; setStatus(""); return;
+    }
     const v = $("camvideo"); v.srcObject = stream; v.hidden = false; v.classList.toggle("mirror", facing === "user"); await v.play();
     $("playback").hidden = true; $("cammsg").hidden = true;
     $("recbtn").disabled = false; $("camflip").disabled = false; $("camstart").textContent = "Turn off camera"; setStatus("");
@@ -1116,26 +1129,31 @@ async function startCamera() {
     setStatus(err.name === "NotAllowedError" ? "Camera or microphone permission was blocked. Allow it from the address bar and try again." : `Couldn't start the camera: ${err.message}`, "error");
   }
 }
+const CAM_MSG = $("cammsg").innerHTML;
 function stopCamera() {
   if (recorder?.state === "recording") recorder.stop();
   stream?.getTracks().forEach((t) => t.stop()); stream = null;
   $("camvideo").hidden = true; $("recbtn").disabled = true; $("camflip").disabled = true; $("camstart").textContent = "Turn on camera";
+  $("cammsg").innerHTML = CAM_MSG;
   if ($("playback").hidden) $("cammsg").hidden = false;
 }
 $("camstart").addEventListener("click", () => (stream ? stopCamera() : startCamera()));
+$("micstart").addEventListener("click", () => startCamera(true));
 $("camflip").addEventListener("click", () => { facing = facing === "user" ? "environment" : "user"; startCamera(); });
 $("recbtn").addEventListener("click", () => {
   if (recorder?.state === "recording") return recorder.stop();
-  const type = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].find((t) => window.MediaRecorder?.isTypeSupported?.(t));
+  const kinds = voiceOnly ? ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"]
+    : ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"];
+  const type = kinds.find((t) => window.MediaRecorder?.isTypeSupported?.(t));
   if (!type) return setStatus("This browser can't record video. Try Chrome or Edge, or upload a video file.", "error");
-  chunks = []; recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 1_500_000 });
+  chunks = []; recorder = new MediaRecorder(stream, voiceOnly ? { mimeType: type } : { mimeType: type, videoBitsPerSecond: 1_500_000 });
   recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   recorder.onstop = () => {
     clearInterval(tick); $("live").classList.remove("on"); $("recbtn").classList.remove("on"); $("recbtn").setAttribute("aria-label", "Start recording");
     recBlob = new Blob(chunks, { type: type.split(";")[0] });
     const url = URL.createObjectURL(recBlob);
     $("playback").src = url; $("playback").hidden = false; $("camvideo").hidden = true;
-    $("recdl").href = url; $("recdl").download = `andaaz-recording.${type.includes("mp4") ? "mp4" : "webm"}`; $("recdl").hidden = false;
+    $("recdl").href = url; $("recdl").download = `andaaz-recording.${type.includes("mp4") ? (voiceOnly ? "m4a" : "mp4") : type.includes("ogg") ? "ogg" : "webm"}`; $("recdl").hidden = false;
     $("recsend").disabled = false; stopCamera(); $("cammsg").hidden = true;
     toast("Recording ready. Give it a name and press Get the recipe.");
   };

@@ -40,6 +40,7 @@ _ACTIONS = [
     ("roast", ("भून", "भुन", "रोस्ट", "सेंक", "सेक")),
     ("fry", ("तल", "फ्राई")),
     ("boil", ("उबाल", "उबल")),
+    ("mash", ("मैश", "मसल")),
     ("knead", ("गूंथ", "गूँथ", "गुंथ", "गूंध", "गूँध", "गुंध")),
     ("roll", ("बेल",)),
     ("shape", ("बांध", "बाँध")),
@@ -63,7 +64,10 @@ _NEEDS_VERB = {"heat": ("कर",), "cool": ("कर", "होने")}
 
 # the clause must tell the viewer to do something (imperative / "we will" / "have to")...
 _INSTR_END = ("ें", "ेंगे", "िए", "ीजिए", "ाए", "ाएं", "ाएँ")
-_INSTR_WORDS = {"दे", "ले", "डाला", "डाली", "डाले"}
+_INSTR_WORDS = {"दे", "ले", "लो", "डाला", "डाली", "डाले"}
+# familiar commands at home ("डालो", "मिलाओ", "गूंध लो"); short words like को / तो / दो are not commands
+_FAMILIAR_END = ("ो", "ओ")
+_PARTICIPLE = {"हुआ", "हुए", "हुई", "हुवा"}
 # ...and not describe, recap or offer an option
 _DESCRIBE = {"होती", "होता", "होते", "था", "थी", "थे", "सकते", "सकती", "सकता", "गया", "गई", "गए", "गयी", "देखेंगे",
              "लगता", "लगती", "आएगा", "बनेगा", "बनता"}
@@ -112,7 +116,8 @@ def _clauses(words: list[tuple[str, float]]) -> list[list[tuple[str, float]]]:
             cur = []
         cur.append((w, t))
         nxt = _norm(words[i + 1][0]) if i + 1 < len(words) else ""
-        if n in _END and nxt not in _AUX:
+        familiar = n == "लो" or (len(n) >= 3 and n.endswith(_FAMILIAR_END))   # "डालो", "मिलाओ", "गूंध लो"
+        if (n in _END or familiar or w.endswith(("।", "॥", "?", "!"))) and nxt not in _AUX:
             out.append(cur)
             cur = []
     if cur:
@@ -128,6 +133,8 @@ def _actions(norm: list[str]) -> list[str]:
         if w.startswith(_GRATED) or (w.startswith("बंद") and "गैस" not in norm and "फ्लेम" not in norm):
             continue
         nxt = norm[k + 1] if k + 1 < len(norm) else ""
+        if nxt in _PARTICIPLE:          # "उबले हुए आलू" describes the potato, it isn't a step
+            continue
         for act, stems in _ACTIONS:
             if w.startswith(stems) and act not in found:
                 if act in _NEEDS_VERB and not nxt.startswith(_NEEDS_VERB[act]):
@@ -249,16 +256,22 @@ def english(step: dict, recipe_items: dict[str, dict]) -> str:
         top = any(w in ("ऊपर", "गार्निश") for w in norm)
         out.append(f"{'Top with' if top else 'Add'} {things}.")
         things = ""
+    if "roll" in acts:
+        out.append("Roll it out.")
+    if ("roast" in acts or "fry" in acts) and things and any(w.startswith("लगा") for w in norm):
+        out.append(f"Spread {things} on it.")       # "घी लगाकर सेंको": the ghee is spread, the dish is roasted
+        things = ""
     if "roast" in acts or "fry" in acts:
         out.append(f"{'Fry' if 'fry' in acts else 'Roast'} {things or 'it'}{tail}.")
         tail, things = "", ""
     if "boil" in acts:
         out.append(f"Bring {things or 'it'} to a boil{tail}.")
         tail, things = "", ""
+    if "mash" in acts:
+        out.append(f"Mash {things or 'it'} well.")
+        things = ""
     if "knead" in acts:
         out.append(f"Knead {things or 'into a firm dough'}.")
-    if "roll" in acts:
-        out.append("Roll it out.")
     if "shape" in acts:
         out.append("Shape into laddoos while still warm.")
     if "mix" in acts:
@@ -337,16 +350,22 @@ def hindi(step: dict) -> str:
         top = any(w in ("ऊपर", "गार्निश") for w in norm)
         out.append(f"{'ऊपर से ' if top else ''}{things} डालें।")
         things = ""
+    if "roll" in acts:
+        out.append("बेल लें।")
+    if ("roast" in acts or "fry" in acts) and things and any(w.startswith("लगा") for w in norm):
+        out.append(f"{things} लगाएं।")
+        things = ""
     if "roast" in acts or "fry" in acts:
         out.append(f"{things + ' को' if things else it}{tail} {'तलें' if 'fry' in acts else 'भूनें'}।")
         tail, things = "", ""
     if "boil" in acts:
         out.append(f"{things + ' को' if things else it}{tail} उबालें।")
         tail, things = "", ""
+    if "mash" in acts:
+        out.append(f"{things + ' को' if things else it} अच्छी तरह मैश करें।")
+        things = ""
     if "knead" in acts:
         out.append(f"{things + ' से' if things else ''} आटा गूंथ लें।".strip())
-    if "roll" in acts:
-        out.append("बेल लें।")
     if "shape" in acts:
         out.append("गरम रहते ही लड्डू बांध लें।")
     if "mix" in acts:
@@ -384,7 +403,7 @@ def build_method(transcript: dict, recipe: dict | None = None) -> list[dict]:
         skip = ((was_if and norm[0] == "तो")              # "अगर ... | तो ..." : an option, not a step
                 or (skipped and norm[0] in ("और", "या"))   # "... सकते हैं | और ..." continues it
                 or any(w in _SKIP or w in _DESCRIBE for w in norm) or "नहीं तो" in joined
-                or not (any(w.endswith(_INSTR_END) or w in _INSTR_WORDS for w in norm)
+                or not (any(w.endswith(_INSTR_END) or w in _INSTR_WORDS or (len(w) >= 3 and w.endswith(_FAMILIAR_END)) for w in norm)
                         or re.search(r"(ना|नी|ने) है|(देते|लेते|डालते|करते) हैं", joined)))
         skipped = skip
         if skip:
@@ -398,7 +417,8 @@ def build_method(transcript: dict, recipe: dict | None = None) -> list[dict]:
             continue
         t0, t1 = clause[0][1], clause[-1][1]
         prev = steps[-1] if steps else None
-        if prev and t0 - prev["_end"] <= GAP and prev["_n"] < MAX_CLAUSES:
+        # "फिर ..." / "अब ..." opens a new step even when the cook speaks quickly
+        if prev and t0 - prev["_end"] <= GAP and prev["_n"] < MAX_CLAUSES and norm[0] not in _START:
             prev["hi"] = prev["hi"][:-1] + ", " + hi[0].lower() + hi[1:]
             prev["actions"] = [a for a, _ in _ACTIONS if a in prev["actions"] or a in acts]
             prev["ingredients"] += [k for k in keys if k not in prev["ingredients"]]

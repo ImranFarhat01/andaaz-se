@@ -32,7 +32,8 @@ MODIFIERS = {"सफेद", "सफ़ेद", "काली", "काला", 
              "पका", "पकी", "उबला", "उबली", "उबले", "अंकुरित", "कुटा", "कुटी", "कुटे", "पिसा", "पिसी", "पिसे", "बारीक",
              "कटा", "कटी", "कटे", "कद्दूकस", "किसा", "किसी", "घिसा", "घिसी", "ठंडा", "ठंडी", "गरम", "गुनगुना",
              "गुनगुनी", "फ्रेश", "मीठा", "मीठी", "गाढ़ा", "white", "black", "red", "dry", "whole", "fresh", "raw",
-             "roasted", "chopped", "boiled", "grated", "split", "warm", "hot", "cold", "ओलिव", "olive", "देसी", "शुद्ध"}
+             "roasted", "chopped", "boiled", "grated", "split", "warm", "hot", "cold", "ओलिव", "olive", "देसी", "शुद्ध",
+             "हुआ", "हुए", "हुई"}   # "तीन उबले हुए आलू"
 # a generic group word is dropped when the cook also names its members ("ड्राई फ्रूट्स ... काजू, बादाम")
 GROUPS = {"mixed_nuts": {"almonds", "cashews", "pistachios", "walnuts", "raisins", "dates", "dried_figs",
                          "dried_apricots", "black_raisins", "makhana", "pine_nuts"}}

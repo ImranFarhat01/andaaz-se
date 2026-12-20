@@ -20,7 +20,11 @@ from .log import log
 
 MAX_BODY = 1_500_000       # bytes; a 20-minute caption file is ~100 KB
 MAX_VIDEO = 300_000_000    # bytes; a recorded or uploaded clip (local server only; on AWS clips go to S3)
-VIDEO_TYPES = {"video/webm": ".webm", "video/mp4": ".mp4", "video/quicktime": ".mov", "video/x-matroska": ".mkv"}
+VIDEO_TYPES = {"video/webm": ".webm", "video/mp4": ".mp4", "video/quicktime": ".mov", "video/x-matroska": ".mkv",
+               # voice only: a phone call on speaker, a WhatsApp voice note, or the mic-only recorder
+               "audio/webm": ".webm", "audio/ogg": ".ogg", "audio/opus": ".opus", "audio/mpeg": ".mp3", "audio/mp3": ".mp3",
+               "audio/mp4": ".m4a", "audio/x-m4a": ".m4a", "audio/aac": ".aac", "audio/wav": ".wav", "audio/x-wav": ".wav",
+               "audio/wave": ".wav", "audio/flac": ".flac"}
 MAX_VTT = 1_000_000        # characters
 MAX_URL = 300
 MAX_TITLE = 200
@@ -93,7 +97,7 @@ def _route(method: str, path: str, raw, ctype: str = "", title: str = "") -> tup
             raise ApiError(405, "method", "Method not allowed.")
         suffix = VIDEO_TYPES.get(ctype.split(";")[0].strip().lower())
         if not suffix:
-            raise ApiError(415, "bad_type", "Send a video (webm, mp4, mov or mkv).")
+            raise ApiError(415, "bad_type", "Send a video (webm, mp4, mov, mkv) or a voice recording (mp3, m4a, ogg, opus, wav).")
         if not raw or len(raw) < 1000:
             raise ApiError(400, "empty", "The video is empty.")
         if len(raw) > MAX_VIDEO:
