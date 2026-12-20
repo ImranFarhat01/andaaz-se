@@ -162,6 +162,11 @@ table.fc code { font-size: 12px; color: var(--ink2); word-break: break-word; }
 @media (max-width: 1016px) { .watch { grid-template-columns: 1fr; } }
 .player { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; }
 .player iframe, .player video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+.player .audiobox { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: linear-gradient(135deg, #ff6a3d, #c2185b); color: #fff; padding: 24px; }
+.player .audiobox svg { width: min(46%, 300px); height: auto; }
+.player .audiobox b { font: 600 15px var(--sans); opacity: .95; }
+.player .audiobox audio { position: static; width: min(90%, 520px); height: 40px; background: transparent; }
 .player .noplayer { position: absolute; inset: 0; display: grid; place-items: center; color: #bbb; text-align: center; padding: 24px; }
 .watch h1 { font: 700 20px/1.4 var(--sans); margin: 12px 0 8px; overflow-wrap: anywhere; }
 .owner { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -425,7 +430,7 @@ table.fc code { font-size: 12px; color: var(--ink2); word-break: break-word; }
           <button type="button" class="btn lg" id="camstart">Turn on camera</button>
           <button type="button" class="recbtn" id="recbtn" disabled aria-label="Start recording"><i></i></button>
           <button type="button" class="btn lg" id="camflip" disabled>Switch camera</button>
-          <button type="button" class="btn lg" id="micstart">Voice only</button>
+          <button type="button" class="btn lg" id="micstart"><svg class="i s" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z"/></svg>Voice only</button>
         </div>
       </div>
       <div class="card">
@@ -446,8 +451,8 @@ table.fc code { font-size: 12px; color: var(--ink2); word-break: break-word; }
         </div>
         <div class="or">or</div>
         <div class="row">
-          <label class="btn" for="vidfile"><svg class="i s" viewBox="0 0 24 24"><path d="M5 20h14v-2H5zm7-16-5 5h3v6h4V9h3z"/></svg>Upload a video or voice note</label>
-          <input id="vidfile" type="file" accept="video/*,audio/*,.opus,.m4a" class="sr-only">
+          <label class="btn" for="vidfile"><svg class="i s" viewBox="0 0 24 24"><path d="M5 20h14v-2H5zm7-16-5 5h3v6h4V9h3z"/></svg>Upload video or audio</label>
+          <input id="vidfile" type="file" accept="video/*,audio/*,.opus,.ogg,.m4a,.mp3,.wav,.aac" class="sr-only">
           <label class="btn" for="vtt"><svg class="i s" viewBox="0 0 24 24"><path d="M5 20h14v-2H5zm7-16-5 5h3v6h4V9h3z"/></svg>Upload captions (.vtt)</label>
           <input id="vtt" type="file" accept=".vtt,.srt,text/vtt" class="sr-only">
         </div>
@@ -706,7 +711,16 @@ $("vtt").addEventListener("change", async () => {
   $("vtt").value = "";
 });
 /* Your recordings stay in this browser (IndexedDB), never on a server, so you can play them back. */
-const recUrls = new Map();
+const recUrls = new Map(), recAudio = new Set();     /* ids whose recording is voice only */
+const AUDIO_EXT = { opus: "audio/ogg", ogg: "audio/ogg", oga: "audio/ogg", mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav", flac: "audio/flac", weba: "audio/webm" };
+const WAVE = '<svg viewBox="0 0 120 48" fill="currentColor" aria-hidden="true">' +
+  [10, 22, 34, 18, 40, 28, 14, 36, 24, 44, 30, 16, 38, 20, 12].map((h, i) => `<rect x="${i * 8 + 1}" y="${24 - h / 2}" width="5" height="${h}" rx="2.5"/>`).join("") + "</svg>";
+/* the card picture for a voice recording: a sound wave on the brand colours */
+const AUDIO_THUMB = "data:image/svg+xml;utf8," + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+  '<stop offset="0" stop-color="#ff6a3d"/><stop offset="1" stop-color="#c2185b"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/>' +
+  '<g transform="translate(100 66)" fill="#fff">' + WAVE.replace(/^<svg[^>]*>|<\/svg>$/g, "") + "</g>" +
+  '<text x="160" y="146" font-family="system-ui,sans-serif" font-size="15" font-weight="600" fill="#fff" text-anchor="middle">Voice recording</text></svg>');
 const vidDB = () => new Promise((ok, bad) => {
   const q = indexedDB.open("andaaz-recordings", 1);
   q.onupgradeneeded = () => q.result.createObjectStore("videos");
@@ -726,7 +740,7 @@ function frameOf(url) {
   });
 }
 async function setThumb(id, url) {
-  const t = await frameOf(url); if (!t) return;
+  const t = recAudio.has(id) ? AUDIO_THUMB : await frameOf(url); if (!t) return;
   thumbs[id] = t; try { localStorage.setItem("andaaz-thumbs", JSON.stringify(thumbs)); } catch { /* full */ }
   if (!$("v-home").hidden) drawGrid(); drawSideRecent();
 }
@@ -736,6 +750,7 @@ async function thumbFromStore(id) {
   const u = await loadRecording(id); if (u) setThumb(id, u);
 }
 async function saveRecording(id, blob) {
+  if ((blob.type || "").startsWith("audio/")) recAudio.add(id);
   recUrls.set(id, URL.createObjectURL(blob));
   setThumb(id, recUrls.get(id));
   try { const db = await vidDB(); db.transaction("videos", "readwrite").objectStore("videos").put(blob, id); } catch { /* private mode: this session only */ }
@@ -745,12 +760,13 @@ async function loadRecording(id) {
   try {
     const db = await vidDB();
     const blob = await new Promise((ok) => { const q = db.transaction("videos").objectStore("videos").get(id); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); });
-    if (blob) { recUrls.set(id, URL.createObjectURL(blob)); return recUrls.get(id); }
+    if (blob) { if ((blob.type || "").startsWith("audio/")) recAudio.add(id); recUrls.set(id, URL.createObjectURL(blob)); return recUrls.get(id); }
   } catch { /* no IndexedDB */ }
   return null;
 }
 function recPlayer(id) {
   const url = recUrls.get(id);
+  if (url && recAudio.has(id)) return `<div class="audiobox">${WAVE}<b>Voice recording</b><audio id="recplayer" src="${url}" controls preload="metadata"></audio></div>`;
   if (url) return `<video id="recplayer" src="${url}" controls playsinline preload="metadata"></video>`;
   loadRecording(id).then((u) => {
     const box = document.querySelector(".player"); if (!box || current?.id !== id) return;
@@ -759,6 +775,9 @@ function recPlayer(id) {
   return `<div class="noplayer">Loading your recording…</div>`;
 }
 async function sendVideo(blob, title, name) {
+  /* Windows often gives voice notes (.opus, .m4a) no type: name it from the extension */
+  const ext = (name || "").split(".").pop().toLowerCase();
+  if (!blob.type && AUDIO_EXT[ext]) blob = new Blob([blob], { type: AUDIO_EXT[ext] });
   const type = (blob.type || "video/webm").split(";")[0];
   const r = await create(`/api/videos?title=${encodeURIComponent(title || "")}`, `Listening to ${name}… this can take a minute.`,
     { method: "POST", headers: { "Content-Type": type }, body: blob });
