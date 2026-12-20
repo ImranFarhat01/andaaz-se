@@ -378,8 +378,8 @@ These public YouTube videos are the samples on the home page and the evaluation 
 | [Gond pak](https://youtu.be/qdUZUE_cqEw) | NishaMadhulika | test, shown in screenshots |
 | [Eggless Christmas plum cake](https://youtu.be/n3KHtEVimes) | Traditional Kitchen Recipes | test |
 | [Idiyappam](https://youtu.be/2oAwtUHsu0Y) | Masala Kitchen | tried on my laptop; shown in screenshots ([EVALUATION.md](docs/EVALUATION.md)) |
-| Green Papaya Fry / Raw Papaya Curry | NishaMadhulika | tried on my laptop; shown in screenshots |
-| Dabeli (Kutchi dabeli) | NishaMadhulika | tried on my laptop; shown in screenshots |
+| [Green Papaya Fry / Raw Papaya Curry](https://youtu.be/HLnFJY2CWZ8) | NishaMadhulika | tried on my laptop; shown in screenshots |
+| [Dabeli (Kutchi dabeli)](https://youtu.be/6WVwcE76oRo) | NishaMadhulika | tried on my laptop; shown in screenshots |
 
 The app shows each video's channel name on its card and on the watch page, and plays it through YouTube's own player.
 
