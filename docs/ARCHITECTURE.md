@@ -15,7 +15,7 @@ Colour key used in every diagram below:
 | 🟧 orange, dashed | defined in CDK / SAM and checked in CI (`cdk synth`, `sam validate`), not yet deployed |
 | ⬜ grey, dotted | optional, switched off by default |
 
-## 1. Request path: from a video link to a measured recipe
+## 1. Request path: from a video link, recording or typed recipe to a measured recipe
 
 ```mermaid
 flowchart LR
@@ -37,6 +37,7 @@ flowchart LR
     subgraph ingest ["1. Get a timed Hindi transcript"]
       YT["youtube.py + yt-dlp<br/>Hindi captions only (a few KB),<br/>never the video"]:::today
       VTT["Uploaded .vtt<br/>(if YouTube refuses)"]:::today
+      TXT["Recipe typed in Hindi<br/>each sentence = one line<br/>(no speech-to-text, Lambda too)"]:::today
       REC["Recorded or uploaded video / voice note<br/>mp3, m4a, wav, ogg, WhatsApp .opus<br/>ffmpeg → faster-whisper 'small'<br/>kitchen-word prompt (laptop only)"]:::today
       TR["Amazon Transcribe hi-IN<br/>(the AWS path for recordings)"]:::off
       CAP["captions.py<br/>timed segments"]:::today
@@ -60,16 +61,17 @@ flowchart LR
     DDB[("Amazon DynamoDB<br/>Recipes, on demand<br/>Get / Put / Scan only")]:::ready
   end
 
-  UI -->|"POST /api/recipes<br/>{url} or {vtt}"| LOC
+  UI -->|"POST /api/recipes<br/>{url}, {vtt} or {text}"| LOC
   UI -.->|HTTPS| APIGW
   LOC --> H
   APIGW -.-> H
   H --> R
-  R --> YT & VTT
+  R --> YT & VTT & TXT
   R -->|"POST /api/videos<br/>video or audio"| REC
   R -.-> TR
   YT --> CAP
   VTT --> CAP
+  TXT --> CAP
   REC --> CAP
   TR -.-> CAP
   CAP --> RULES --> UNITS --> FUS

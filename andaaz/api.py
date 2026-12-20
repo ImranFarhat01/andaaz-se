@@ -53,7 +53,7 @@ def validate(body) -> dict:
             raise ApiError(400, "not_hindi", "Write the recipe in Hindi (देवनागरी), the way you would say it.")
         return {"text": text, "title": title}
     if not url and not vtt:
-        raise ApiError(400, "missing_input", "Paste a YouTube link, or upload a .vtt caption file.")
+        raise ApiError(400, "missing_input", "Paste a YouTube link, upload a .vtt caption file, or type the recipe in Hindi.")
     if url:
         try:
             service.video_id(url)

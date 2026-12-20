@@ -146,6 +146,8 @@ Every row is checked by a test in `tests/` (the test file and name are given), s
 | YouTube blocks the caption download | Returns 502 with "upload the .vtt instead", never a blank page | `test_api::test_youtube_block_is_502_and_crash_is_500` |
 | A bad link, a wrong file type or a huge request | Rejects it with a clear message and an error code (400 / 413) | `test_api::test_rejects_bad_input` |
 | A home video with no captions at all | Whisper turns the speech into text on your computer; if Whisper isn't installed, a 501 says how to set it up | `test_api::test_recorded_video_goes_through_whisper`, `test_api::test_video_upload_validation_and_no_whisper` |
+| A voice note instead of a video (WhatsApp .opus, mp3, m4a, wav) | Same path as a video: Whisper, then the parser | `test_api::test_voice_only_recording_is_accepted` |
+| A recipe typed instead of spoken, or typed in English/Hinglish | Hindi text goes through the same parser and step builder; other text gets a clear "write it in Hindi" (400) | `test_api::test_typed_hindi_recipe` |
 | A recorded video on AWS Lambda before Transcribe is switched on | Explains why and suggests a YouTube link or a .vtt | `test_lambda_aws::test_recorded_video_on_lambda_explains_itself` |
 | The AWS SDK isn't installed on this computer | The local app still runs; AWS code loads only when it is used | `test_no_boto3::test_offline_path_needs_no_boto3` |
 | Amazon Transcribe is blocked on the account | Falls back to a speech model on Amazon Bedrock | `test_speech_fallback::test_fallback_to_bedrock` |
