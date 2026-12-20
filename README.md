@@ -15,6 +15,21 @@ Built for the WeMakeDevs x AWS Winter Hacks hackathon (Dec 17 to 20, 2026), with
 
 ![Andaaz Se recipe card for Kabita's Kitchen gajar halwa: carrot 500 g, ghee 55 g, sugar 100 g, milk 480 ml, each with what was said in Hindi, a confidence badge and a timestamp button](docs/screenshot.png)
 
+## Screenshots
+
+Taken on my laptop with `python -m andaaz.local_lambda` (the real Lambda handler, run locally).
+
+| | |
+| --- | --- |
+| ![Home page: the Winter Dadi banner, measured Hindi recipes from YouTube with their ingredient counts, and the Recently measured sidebar](docs/screenshots/home.jpg) | ![Watch page for Kabita's Kitchen gajar halwa: the video, and a steps panel where each Hindi step has a timestamp](docs/screenshots/watch-steps.jpg) |
+| **Home.** Paste a link, record, upload or type a recipe. | **Watch page.** Every step jumps to the second it was said. |
+| ![Ingredient cards: carrot 500 g, ghee 55 g, sugar 100 g, milk 480 ml, each with the Hindi words heard, a confidence badge and a katori or cup size question; cashews and raisins marked not said with a usual range](docs/screenshots/ingredient-cards.jpg) | ![The विधि tab: numbered Hindi steps with grams filled in, the cook's own words under each, time, heat and move-on-when hints, and a Hindi/English switch](docs/screenshots/method-hindi.jpg) |
+| **Ingredients.** Grams, the words they came from, and a one-tap question when a size is unclear. | **Method (विधि).** Readable steps in Hindi or English, with the cook's words kept. |
+
+![Accuracy panel: on 7,244 written Hindi ingredient lines never tuned on, 98% recognised, 98% same ingredient as the English line, 95% same number and unit](docs/screenshots/accuracy-corpus.jpg)
+
+<!-- Voice recording screenshot: add docs/screenshots/voice-recording.jpg here when it is taken. -->
+
 ## What makes it different
 
 - **Built for Hindi kitchens.** It understands Hindi, Hinglish and English said in Devanagari ("टू टेबल स्पून"), feminine and masculine spoon forms, "सवा / पौने", and skips alternatives ("घी या बिना घी").
