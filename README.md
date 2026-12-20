@@ -28,20 +28,38 @@ Built for the WeMakeDevs x AWS Winter Hacks hackathon (Dec 17 to 20, 2026), with
 
 ## Architecture
 
+Green boxes run today on a laptop and in CI. Orange dashed boxes are defined in AWS CDK and SAM and checked in CI, ready for `cdk deploy`. Grey dotted boxes are optional and off by default. Full detail, with operations, evaluation and CI/deploy diagrams: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ```mermaid
 flowchart LR
-  U[Browser] -->|HTTPS| APIGW[Amazon API Gateway<br/>HTTP API, throttled]
-  APIGW --> L[AWS Lambda<br/>Python 3.12, X-Ray]
-  L -->|Hindi captions| YT[(YouTube)]
-  L --> P[Parser + unit conversion<br/>plain Python, 109 tests]
-  P --> DB[(Amazon DynamoDB<br/>recipes)]
-  L --> CW[Amazon CloudWatch<br/>JSON logs, alarms, dashboard]
-  CW --> SNS[Amazon SNS<br/>e-mail alerts]
-  subgraph video [Full-video path]
-    S3[(Amazon S3<br/>clips, 7-day expiry)] --> RK[Amazon Rekognition Video<br/>labels + on-screen text]
-    W[Whisper speech-to-text] --> P
-    RK --> P
+  classDef today fill:#e6f4ea,stroke:#2e7d32,color:#111
+  classDef ready fill:#fff4e5,stroke:#ef6c00,stroke-dasharray:6 4,color:#111
+  classDef off fill:#f4f4f4,stroke:#999,stroke-dasharray:2 3,color:#555
+
+  U["Browser<br/>web/index.html"]:::today
+  LOC["Local API Gateway emulator<br/>python -m andaaz.local_lambda"]:::today
+  APIGW["Amazon API Gateway<br/>HTTP API, throttled"]:::ready
+
+  subgraph L ["AWS Lambda handler: andaaz.handlers.api (Powertools logs + EMF metrics)"]
+    SRC["Hindi transcript<br/>YouTube captions (yt-dlp) · .vtt upload<br/>· Whisper for recordings (laptop)"]:::today
+    P["Parser + units table<br/>rules.py, units.json<br/>plain Python, 109 tests, no AI"]:::today
+    F["Confidence + method<br/>fusion.py, method.py, assist.py"]:::today
+    TR["Amazon Transcribe /<br/>Translate / Bedrock"]:::off
+    SRC --> P --> F
+    TR -.-> SRC
+    TR -.-> F
   end
+
+  DISK[("Local folder<br/>out/api/")]:::today
+  DB[("Amazon DynamoDB<br/>recipes")]:::ready
+  CW["Amazon CloudWatch<br/>logs, metrics, alarms, dashboard"]:::ready
+  SNS["Amazon SNS e-mail<br/>+ AWS Budgets $5"]:::ready
+
+  U --> LOC --> SRC
+  U -.->|HTTPS| APIGW -.-> SRC
+  F --> DISK
+  F -.-> DB
+  F -.-> CW -.-> SNS
 ```
 
 The web API (`andaaz/api.py`) is one module used both by the local server and by Lambda, so what you run on a laptop is what runs on AWS. Infrastructure is code (`infra/`, AWS CDK in Python).
