@@ -121,7 +121,18 @@ svg.i.s { width: 18px; height: 18px; }
 @media (max-width: 900px) { .banner { grid-template-columns: 1fr; padding: 20px; } .banner .how { grid-template-columns: repeat(2, 1fr); } }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 40px 16px; }
 @media (max-width: 800px) { .grid { grid-template-columns: 1fr; gap: 24px; } }
+.vwrap { position: relative; container-type: inline-size; }
 .vcard { text-decoration: none; color: var(--ink); display: block; }
+.thumb .ph.rec { background: linear-gradient(135deg, #ffe8d9, #ffd0b0); color: #8a3b0c; font-weight: 600; gap: 6px; align-content: center; }
+.thumb .ph.rec svg { width: 34px; height: 34px; fill: currentColor; }
+.vmenu-btn { position: absolute; right: -6px; top: calc(56.25cqw + 10px); width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; font-size: 20px; line-height: 1; opacity: .7; }
+.vmenu-btn:hover, .vmenu-btn:focus-visible, .vmenu-btn[aria-expanded="true"] { background: var(--bg2); opacity: 1; }
+.vmenu { position: absolute; right: 0; top: calc(56.25cqw + 46px); z-index: 20; background: var(--bg); border: 1px solid var(--bg3); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.15); padding: 6px 0; min-width: 190px; }
+.vmenu button { display: block; width: 100%; text-align: left; padding: 9px 16px; border: 0; background: none; color: var(--ink); font: 14px var(--sans); cursor: pointer; }
+.vmenu button:hover, .vmenu button:focus-visible { background: var(--bg2); }
+.vmenu button:disabled { opacity: .4; cursor: default; }
+.vmenu hr { border: 0; border-top: 1px solid var(--bg3); margin: 6px 0; }
+.restore { margin-top: 24px; }
 .thumb { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: var(--bg2); }
 .thumb img { position: relative; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s; }
 .vcard:hover .thumb img { transform: scale(1.03); }
@@ -130,7 +141,7 @@ svg.i.s { width: 18px; height: 18px; }
 .thumb .tag.l { right: auto; left: 8px; background: var(--brand); }
 .vmeta { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; margin-top: 12px; }
 .avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 700 15px/1 var(--sans); color: #fff; flex: none; }
-.vmeta h3 { margin: 0 0 4px; font: 600 16px/1.35 var(--sans); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.vmeta h3 { margin: 0 28px 4px 0; font: 600 16px/1.35 var(--sans); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .vmeta p { margin: 0; color: var(--ink2); font-size: 14px; line-height: 1.4; }
 .empty { color: var(--ink2); padding: 32px 0; }
 
@@ -512,7 +523,12 @@ function amountText(i, f = factor) {
   const n = v >= 100 ? Math.round(v / 5) * 5 : v >= 10 ? Math.round(v) : Math.round(v * 10) / 10;
   return `${n} ${i.amount_unit || "g"}`;
 }
-const thumb = (id) => YT_ID.test(id || "") ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : "";
+let thumbs = (() => { try { return JSON.parse(localStorage.getItem("andaaz-thumbs") || "{}"); } catch { return {}; } })();
+const thumb = (id) => YT_ID.test(id || "") ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : (thumbs[id] || "");
+const CAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11z"/></svg>';
+/* home page: your own order and removed cards, kept in this browser */
+let home = (() => { try { return { hidden: [], order: [], ...JSON.parse(localStorage.getItem("andaaz-home") || "{}") }; } catch { return { hidden: [], order: [] }; } })();
+const saveHome = () => store.set("andaaz-home", JSON.stringify(home));
 const isMine = (id) => /^(rec|upload)-/.test(id || "");
 const isRec = (id) => /^rec-/.test(id || "");
 const mineLabel = (id) => (isRec(id) ? "Your recording" : "Your caption file");
@@ -537,6 +553,7 @@ function route() {
   for (const v of ["home", "watch", "record", "how"]) $(`v-${v}`).hidden = v !== view;
   document.querySelectorAll("[data-nav]").forEach((a) => { if (a.dataset.nav !== view) a.removeAttribute("aria-current"); else a.setAttribute("aria-current", "page"); });
   if (view !== "record") stopCamera();
+  if (view === "home") drawGrid();
   if (view === "watch" && arg && decodeURIComponent(arg) !== current?.id) openRecipe(decodeURIComponent(arg));
   else if (view === "watch" && current) drawWatch();
   window.scrollTo(0, 0);
@@ -544,24 +561,75 @@ function route() {
 window.addEventListener("hashchange", route);
 
 /* ---------- home ---------- */
-function vcard(r) {
+function vcard(r, k, n) {
   const img = thumb(r.id);
-  return `<a class="vcard" href="#/watch/${encodeURIComponent(r.id)}">
-    <div class="thumb"><div class="ph">${PLAY}${img ? "" : " My recording"}</div>${img ? `<img src="${img}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+  const ph = isRec(r.id) ? `<div class="ph rec">${CAM}<span>My recording</span></div>` : `<div class="ph">${PLAY}</div>`;
+  return `<div class="vwrap" data-card="${esc(r.id)}"><a class="vcard" href="#/watch/${encodeURIComponent(r.id)}">
+    <div class="thumb">${ph}${img ? `<img src="${img}" alt="" loading="lazy" onerror="this.remove()">` : ""}
       ${r.ingredients != null ? `<span class="tag">${Number(r.ingredients)} ingredients</span>` : `<span class="tag l">Try it</span>`}</div>
     <div class="vmeta"><span class="avatar" style="background:${colorFor(r.channel || r.title)}">${esc((r.channel || r.title || "?").trim()[0] || "?")}</span>
       <div><h3>${esc(r.title || r.id)}</h3><p>${esc(r.channel || (isMine(r.id) ? mineLabel(r.id) : "YouTube"))}</p>
-      <p>${r.ingredients != null ? `${Number(r.steps) || 0} steps · measured` : "Not measured yet"}</p></div></div></a>`;
+      <p>${r.ingredients != null ? `${Number(r.steps) || 0} steps · measured` : "Not measured yet"}</p></div></div></a>
+    <button type="button" class="vmenu-btn" data-menu="${esc(r.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="More actions for ${esc(r.title || r.id)}">⋮</button></div>`;
+}
+function homeItems() {
+  const have = new Set(list.map((r) => r.id));
+  let items = [...list, ...SAMPLES.filter((s) => !have.has(s.id))].filter((r) => !home.hidden.includes(r.id));
+  const at = (id) => { const k = home.order.indexOf(id); return k < 0 ? -1 : k; };   // new cards first, then your order
+  items = items.map((r, k) => [r, k]).sort((a, b) => (at(a[0].id) - at(b[0].id)) || (a[1] - b[1])).map((x) => x[0]);
+  return items;
 }
 function drawGrid() {
-  const have = new Set(list.map((r) => r.id));
-  let items = [...list, ...SAMPLES.filter((s) => !have.has(s.id))];
+  let items = homeItems();
   if (filter === "yt") items = items.filter((r) => !isMine(r.id));
   if (filter === "mine") items = items.filter((r) => isMine(r.id));
-  $("grid").innerHTML = items.length ? items.map(vcard).join("") : `<p class="empty">Nothing here yet. ${filter === "mine" ? '<a href="#/record">Record a recipe</a>.' : ""}</p>`;
+  const removed = home.hidden.length ? `<p class="restore"><button type="button" class="btn" id="restore">Show ${home.hidden.length} removed</button></p>` : "";
+  $("grid").innerHTML = (items.length ? items.map((r, k) => vcard(r, k, items.length)).join("") : `<p class="empty">Nothing here yet. ${filter === "mine" ? '<a href="#/record">Record a recipe</a>.' : ""}</p>`);
+  document.getElementById("restorebox")?.remove();
+  if (removed) $("grid").insertAdjacentHTML("afterend", `<div id="restorebox">${removed}</div>`);
+  items.filter((r) => isRec(r.id) && !thumbs[r.id]).forEach((r) => thumbFromStore(r.id));
 }
+function closeMenus() {
+  document.querySelectorAll(".vmenu").forEach((m) => m.remove());
+  document.querySelectorAll(".vmenu-btn[aria-expanded=true]").forEach((b) => b.setAttribute("aria-expanded", "false"));
+}
+function moveCard(id, how) {
+  const ids = homeItems().map((r) => r.id);
+  const k = ids.indexOf(id); if (k < 0) return;
+  ids.splice(k, 1);
+  const to = how === "top" ? 0 : how === "up" ? Math.max(0, k - 1) : how === "down" ? Math.min(ids.length, k + 1) : ids.length;
+  ids.splice(to, 0, id);
+  home.order = ids; saveHome(); drawGrid();
+  document.querySelector(`[data-menu="${CSS.escape(id)}"]`)?.focus();
+}
+document.addEventListener("click", (e) => {
+  const mb = e.target.closest("[data-menu]");
+  const act = e.target.closest("[data-act]");
+  if (act) {
+    const id = act.closest(".vmenu").dataset.for, a = act.dataset.act; closeMenus();
+    if (a === "remove") { home.hidden.push(id); saveHome(); drawGrid(); drawSideRecent(); toast("Removed from home. “Show removed” brings it back."); }
+    else if (a === "open") location.hash = `#/watch/${encodeURIComponent(id)}`;
+    else moveCard(id, a);
+    return;
+  }
+  if (e.target.id === "restore") { home.hidden = []; saveHome(); drawGrid(); drawSideRecent(); return; }
+  if (!mb) return closeMenus();
+  e.preventDefault();
+  const open = mb.getAttribute("aria-expanded") === "true"; closeMenus(); if (open) return;
+  const id = mb.dataset.menu, ids = homeItems().map((r) => r.id), k = ids.indexOf(id);
+  mb.setAttribute("aria-expanded", "true");
+  mb.insertAdjacentHTML("afterend", `<div class="vmenu" role="menu" data-for="${esc(id)}">
+    <button type="button" role="menuitem" data-act="open">Open</button><hr>
+    <button type="button" role="menuitem" data-act="top" ${k <= 0 ? "disabled" : ""}>Move to start</button>
+    <button type="button" role="menuitem" data-act="up" ${k <= 0 ? "disabled" : ""}>Move earlier</button>
+    <button type="button" role="menuitem" data-act="down" ${k >= ids.length - 1 ? "disabled" : ""}>Move later</button>
+    <button type="button" role="menuitem" data-act="end" ${k >= ids.length - 1 ? "disabled" : ""}>Move to end</button><hr>
+    <button type="button" role="menuitem" data-act="remove">Remove from home</button></div>`);
+  mb.nextElementSibling.querySelector("button:not([disabled])")?.focus();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.querySelector(".vmenu")) { const b = document.querySelector(".vmenu-btn[aria-expanded=true]"); closeMenus(); b?.focus(); } });
 function drawSideRecent() {
-  $("siderecent").innerHTML = list.slice(0, 6).map((r) => `<a href="#/watch/${encodeURIComponent(r.id)}">${thumb(r.id) ? `<img src="${thumb(r.id)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph'}))">` : `<span class="ph"></span>`}<span>${esc(r.title || r.id)}</span></a>`).join("")
+  $("siderecent").innerHTML = list.filter((r) => !home.hidden.includes(r.id)).slice(0, 6).map((r) => `<a href="#/watch/${encodeURIComponent(r.id)}">${thumb(r.id) ? `<img src="${thumb(r.id)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph'}))">` : `<span class="ph"></span>`}<span>${esc(r.title || r.id)}</span></a>`).join("")
     || `<p class="fine">Nothing yet.</p>`;
 }
 document.querySelectorAll("[data-filter]").forEach((b) => b.addEventListener("click", () => {
@@ -607,8 +675,32 @@ const vidDB = () => new Promise((ok, bad) => {
   q.onupgradeneeded = () => q.result.createObjectStore("videos");
   q.onsuccess = () => ok(q.result); q.onerror = () => bad(q.error);
 });
+function frameOf(url) {
+  /* a small JPEG from about 1 s into the clip, for the home page card */
+  return new Promise((ok) => {
+    const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.src = url;
+    const done = (x) => { clearTimeout(timer); ok(x); }, timer = setTimeout(() => done(""), 5000);
+    v.addEventListener("loadeddata", () => { v.currentTime = Math.min(1, (isFinite(v.duration) ? v.duration : 2) / 2); }, { once: true });
+    v.addEventListener("seeked", () => {
+      try { const c = document.createElement("canvas"); c.width = 320; c.height = Math.round(320 * (v.videoHeight || 180) / (v.videoWidth || 320));
+        c.getContext("2d").drawImage(v, 0, 0, c.width, c.height); done(v.videoWidth ? c.toDataURL("image/jpeg", 0.7) : ""); } catch { done(""); }
+    }, { once: true });
+    v.addEventListener("error", () => done(""), { once: true });
+  });
+}
+async function setThumb(id, url) {
+  const t = await frameOf(url); if (!t) return;
+  thumbs[id] = t; try { localStorage.setItem("andaaz-thumbs", JSON.stringify(thumbs)); } catch { /* full */ }
+  if (!$("v-home").hidden) drawGrid(); drawSideRecent();
+}
+const thumbTried = new Set();
+async function thumbFromStore(id) {
+  if (thumbTried.has(id)) return; thumbTried.add(id);
+  const u = await loadRecording(id); if (u) setThumb(id, u);
+}
 async function saveRecording(id, blob) {
   recUrls.set(id, URL.createObjectURL(blob));
+  setThumb(id, recUrls.get(id));
   try { const db = await vidDB(); db.transaction("videos", "readwrite").objectStore("videos").put(blob, id); } catch { /* private mode: this session only */ }
 }
 async function loadRecording(id) {
