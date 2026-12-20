@@ -320,7 +320,7 @@ table.fc code { font-size: 12px; color: var(--ink2); word-break: break-word; }
 #printsheet { display: none; }
 @media print {
   body.printing > *:not(#printsheet) { display: none !important; }
-  body.printing #printsheet { display: block; color: #000; font: 12pt/1.5 var(--sans); }
+  body.printing #printsheet { display: block; color: #000; font: 12pt/1.5 "Inter", "Nirmala UI", "Noto Sans Devanagari", "Mangal", system-ui, sans-serif; }
   #printsheet h1 { font-size: 20pt; margin: 0 0 4pt; } #printsheet .by { color: #444; margin: 0 0 14pt; font-size: 10pt; }
   #printsheet h2 { font-size: 13pt; margin: 16pt 0 6pt; border-bottom: 1.5pt solid #E8590C; padding-bottom: 3pt; }
   #printsheet table { border-collapse: collapse; width: 100%; } #printsheet td, #printsheet th { text-align: left; padding: 4pt 6pt; border-bottom: .5pt solid #ccc; vertical-align: top; }
@@ -535,7 +535,14 @@ function effective(i) {
 }
 function amountText(i, f = factor) {
   const e = effective(i);
-  if (e.v == null) return i.phrase ? "to taste" : "not said";
+  if (e.v == null) {
+    /* a count with no known weight ("एक टुकड़ा गोंद") shows the count, not "to taste" */
+    if (i.method === "unparsed" && i.quantity && i.unit) {
+      const q = Math.round(i.quantity * f * 100) / 100, u = { piece: "piece", chammach: "spoon", katori: "katori", glass: "glass", cup: "cup", tsp: "tsp", tbsp: "tbsp", chutki: "pinch" }[i.unit] || i.unit;
+      return `${q} ${u}${q !== 1 && !["tsp", "tbsp"].includes(u) ? "s" : ""}`;
+    }
+    return i.phrase ? "to taste" : "not said";
+  }
   const v = e.v * f, big = { g: "kg", ml: "L" }[i.amount_unit || "g"];
   if (big && v >= 1000) return `${Math.round(v / 100) / 10} ${big}`;
   const n = v >= 100 ? Math.round(v / 5) * 5 : v >= 10 ? Math.round(v) : Math.round(v * 10) / 10;
