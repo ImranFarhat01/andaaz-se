@@ -22,9 +22,9 @@ from .youtube import fetch_captions, video_id
 STORE = Path(os.environ.get("ANDAAZ_STORE", "out/api"))
 TABLE = os.environ.get("ANDAAZ_TABLE")   # set in Lambda by the CDK stack
 # bump when the recipe format changes, so saved recipes are rebuilt instead of served stale
-VERSION = 7   # bump when parser output changes so saved recipes rebuild
+VERSION = 8   # bump when parser output changes so saved recipes rebuild
 # history: 2 method, 3 polish, 4 rounding, 5 transcript/flags/questions/estimates/hints,
-# 6 filler words, inch pieces, dhaniya powder, 7 shared amounts, "डाल दो"
+# 6 filler words, inch pieces, dhaniya powder, 7 shared amounts, "डाल दो", 8 ata/maida spellings
 
 
 def _table():

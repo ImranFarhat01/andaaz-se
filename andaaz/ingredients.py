@@ -25,8 +25,8 @@ class Ingredient:
 _I = Ingredient
 INGREDIENTS: list[Ingredient] = [
     # flours and grains
-    _I("atta", "whole wheat flour", "आटा", 0.53, aliases=("aata", "gehun ka atta", "wheat flour", "गेहूं का आटा", "flour", "आटे", "aate", "गेहूं", "gehun", "gehu")),
-    _I("maida", "all-purpose flour", "मैदा", 0.53, aliases=("refined flour", "plain flour")),
+    _I("atta", "whole wheat flour", "आटा", 0.53, aliases=("aata", "ata", "atta", "gehun ka atta", "wheat flour", "गेहूं का आटा", "flour", "आटे", "aate", "गेहूं", "gehun", "gehu")),
+    _I("maida", "all-purpose flour", "मैदा", 0.53, aliases=("refined flour", "plain flour", "मेदा", "मैडा", "मेडा", "maida", "meda")),
     _I("besan", "gram flour", "बेसन", 0.45, aliases=("chickpea flour",)),
     _I("makki_atta", "maize flour", "मक्की का आटा", 0.6, aliases=("makki ka atta", "makka atta", "corn flour", "मक्के का आटा")),
     _I("suji", "semolina", "सूजी", 0.7, aliases=("sooji", "rava", "rawa", "semolina", "रवा")),

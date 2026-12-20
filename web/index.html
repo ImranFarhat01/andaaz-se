@@ -138,7 +138,7 @@ svg.i.s { width: 18px; height: 18px; }
 .watch { display: grid; grid-template-columns: minmax(0, 1fr) 402px; gap: 24px; max-width: 1754px; }
 @media (max-width: 1016px) { .watch { grid-template-columns: 1fr; } }
 .player { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; }
-.player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.player iframe, .player video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
 .player .noplayer { position: absolute; inset: 0; display: grid; place-items: center; color: #bbb; text-align: center; padding: 24px; }
 .watch h1 { font: 700 20px/1.4 var(--sans); margin: 12px 0 8px; overflow-wrap: anywhere; }
 .owner { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -585,6 +585,7 @@ async function create(payload, busyMsg, opts) {
     location.hash = `#/watch/${encodeURIComponent(r.id)}`;
     if (!$("v-watch").hidden) drawWatch();
     loadList();
+    return r;
   } catch (err) {
     setStatus(err.message, "error");
   } finally { $("go").disabled = false; loading(false); }
@@ -599,10 +600,40 @@ $("vtt").addEventListener("change", async () => {
   await create({ vtt: await f.text(), url: $("url").value.trim(), title: f.name.replace(/\.(hi\.)?(vtt|srt)$/i, "") }, `Measuring ${f.name}…`);
   $("vtt").value = "";
 });
+/* Your recordings stay in this browser (IndexedDB), never on a server, so you can play them back. */
+const recUrls = new Map();
+const vidDB = () => new Promise((ok, bad) => {
+  const q = indexedDB.open("andaaz-recordings", 1);
+  q.onupgradeneeded = () => q.result.createObjectStore("videos");
+  q.onsuccess = () => ok(q.result); q.onerror = () => bad(q.error);
+});
+async function saveRecording(id, blob) {
+  recUrls.set(id, URL.createObjectURL(blob));
+  try { const db = await vidDB(); db.transaction("videos", "readwrite").objectStore("videos").put(blob, id); } catch { /* private mode: this session only */ }
+}
+async function loadRecording(id) {
+  if (recUrls.has(id)) return recUrls.get(id);
+  try {
+    const db = await vidDB();
+    const blob = await new Promise((ok) => { const q = db.transaction("videos").objectStore("videos").get(id); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); });
+    if (blob) { recUrls.set(id, URL.createObjectURL(blob)); return recUrls.get(id); }
+  } catch { /* no IndexedDB */ }
+  return null;
+}
+function recPlayer(id) {
+  const url = recUrls.get(id);
+  if (url) return `<video id="recplayer" src="${url}" controls playsinline preload="metadata"></video>`;
+  loadRecording(id).then((u) => {
+    const box = document.querySelector(".player"); if (!box || current?.id !== id) return;
+    box.innerHTML = u ? recPlayer(id) : `<div class="noplayer">This recording was made in another browser, so it can't be played here. The recipe is saved.</div>`;
+  });
+  return `<div class="noplayer">Loading your recording…</div>`;
+}
 async function sendVideo(blob, title, name) {
   const type = (blob.type || "video/webm").split(";")[0];
-  await create(`/api/videos?title=${encodeURIComponent(title || "")}`, `Listening to ${name}… this can take a minute.`,
+  const r = await create(`/api/videos?title=${encodeURIComponent(title || "")}`, `Listening to ${name}… this can take a minute.`,
     { method: "POST", headers: { "Content-Type": type }, body: blob });
+  if (r?.id) { await saveRecording(r.id, blob); if (current?.id === r.id && !$("v-watch").hidden) drawWatch(); }
 }
 $("vidfile").addEventListener("change", async () => {
   const f = $("vidfile").files[0]; if (!f) return;
@@ -659,7 +690,7 @@ function hintChips(s) {
 }
 const stepText = (s, k) => { const e = (stepEdits[current.id] || {})[k]; return (e && e[lang]) || (lang === "hi" ? s.hi : s.en); };
 const isEdited = (k) => Boolean(((stepEdits[current.id] || {})[k] || {})[lang]);
-const tsBtn = (t, label) => t == null || !YT_ID.test(current?.video?.id || "") ? "" :
+const tsBtn = (t, label) => t == null || !(YT_ID.test(current?.video?.id || "") || isRec(current?.id)) ? "" :
   `<button type="button" class="ts" data-t="${Number(t)}" aria-label="Play ${esc(label)} at ${fmtT(t)}">${PLAY}${fmtT(t)}</button>`;
 function methodBlock() {
   const steps = current.method || [];
@@ -684,7 +715,7 @@ function drawWatch() {
     <div>
       <div class="player">${YT_ID.test(v.id || "")
         ? `<iframe id="player" src="https://www.youtube-nocookie.com/embed/${v.id}?rel=0" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen title="Recipe video"></iframe>`
-        : `<div class="noplayer">${isRec(r.id) ? "Your recording was measured on this computer and isn't stored as a video here." : "Made from an uploaded caption file, so there is no video to play."}</div>`}</div>
+        : isRec(r.id) ? recPlayer(r.id) : `<div class="noplayer">Made from an uploaded caption file, so there is no video to play.</div>`}</div>
       <h1>${esc(r.title || "Recipe")}</h1>
       <div class="owner">
         <div class="who">${ch ? `<span class="avatar" style="background:${colorFor(ch)}">${esc(ch.trim()[0])}</span><div><b>${esc(ch)}</b><span>${r.meta?.seconds != null ? `Measured in ${r.meta.seconds} s` : ""}</span></div>` : ""}</div>
@@ -772,6 +803,8 @@ function drawMore() {
     <div><h4>${esc(r.title || r.id)}</h4><p>${esc(r.channel || "")}</p><p>${r.ingredients != null ? `${Number(r.ingredients)} ingredients` : "Try it"}</p></div></a>`).join("");
 }
 function seek(t) {
+  const rv = $("recplayer");
+  if (rv) { rv.currentTime = Math.max(0, t - 1); rv.play().catch(() => {}); return; }
   const id = current?.video?.id;
   if (!YT_ID.test(id || "") || !$("player")) return;
   $("player").src = `https://www.youtube-nocookie.com/embed/${id}?start=${Math.max(0, Math.floor(t) - 2)}&autoplay=1&rel=0`;
@@ -782,7 +815,8 @@ $("v-watch").addEventListener("click", (e) => {
   if (b.dataset.t) return seek(Number(b.dataset.t));
   if (b.dataset.chapter) { activeStep = Number(b.dataset.chapter); seek(current.method[activeStep].t);
     document.querySelectorAll("[data-chapter]").forEach((x) => x.setAttribute("aria-current", String(x === b))); return; }
-  const keep = () => { const src = $("player")?.src; drawWatch(); if (src && $("player")) $("player").src = src; };
+  const keep = () => { const src = $("player")?.src, at = $("recplayer")?.currentTime; drawWatch();
+    if (src && $("player")) $("player").src = src; if (at && $("recplayer")) $("recplayer").currentTime = at; };
   if (b.dataset.f) { factor = Number(b.dataset.f); keep(); return document.querySelector(`[data-f="${b.dataset.f}"]`)?.focus(); }
   if (b.dataset.lang) { lang = b.dataset.lang; store.set("andaaz-lang", lang); keep(); return document.querySelector(`[data-lang="${lang}"]`)?.focus(); }
   if (b.dataset.tabbtn) { tab = b.dataset.tabbtn; keep(); return $(`t-${tab}`)?.focus(); }

@@ -15,8 +15,10 @@ from pathlib import Path
 
 MODEL_SIZE = os.environ.get("ANDAAZ_WHISPER_MODEL", "small")
 # Whisper's "initial prompt" nudges spelling, like a custom vocabulary.
-KITCHEN_PROMPT = ("रसोई में खाना बनाना: एक कटोरी आटा, दो चम्मच घी, एक चुटकी हींग, एक मुट्ठी चावल, "
-                  "आधा कप चीनी, थोड़ा सा नमक, हल्दी, जीरा, गाजर, दूध, इलायची।")
+# A word list, not a sentence with numbers: a prompt like "एक कटोरी आटा" makes Whisper copy its
+# numbers into short clips ("दो कटोरी" heard as "एक कटोरी").
+KITCHEN_PROMPT = ("रसोई के शब्द: कटोरी, चम्मच, छोटी चम्मच, बड़ी चम्मच, चुटकी, मुट्ठी, कप, गिलास, ग्राम, किलो, "
+                  "आटा, मैदा, बेसन, घी, तेल, नमक, हल्दी, जीरा, हींग, चीनी, गुड़, दूध, इलायची।")
 
 
 @lru_cache
