@@ -19,7 +19,9 @@ Built for the WeMakeDevs x AWS Winter Hacks hackathon (Dec 17 to 20, 2026), with
 
 - **Built for Hindi kitchens.** It understands Hindi, Hinglish and English said in Devanagari ("टू टेबल स्पून"), feminine and masculine spoon forms, "सवा / पौने", and skips alternatives ("घी या बिना घी").
 - **Grams you can trust.** No language model does arithmetic. A tested Python function and a sourced units table (`data/units.json`) turn katori, mutthi, chutki, chammach and cups into grams using per-ingredient densities.
-- **The full written recipe, in Hindi or English.** The cook's own words are cut into numbered steps (हिंदी), each with a ▶ timestamp, and a switch shows them in English with the measured amounts filled in ("Heat ghee (55 g) in a pan").
+- **No captions? Just talk.** Record a video in the browser, press **Voice only** to record just your voice, or upload a video or audio file (mp3, m4a, wav, WhatsApp `.opus` voice notes). Open-source Whisper turns the Hindi speech into text on your own computer (Amazon Transcribe hi-IN when deployed). Recordings play back from your browser with the same ▶ links.
+- **A readable recipe, in Hindi or English.** The cook's words become clean numbered steps ("घी, नमक (0.5 g) और आटा (160 g) डालें। आटा गूंथ लें।"), with repeats merged, the dish named ("ठेकुआ को तलें") and the cook's own words kept under each step. An English switch fills in the measured amounts. On 366 unseen written Hindi recipes, the step actions match the English translation with 93% precision and 95% recall (`python -m andaaz.method_eval`).
+- **Save it, share it, organise it.** Download any recipe as a PDF, copy it, scale it ×½ to ×4, and use the ⋮ menu on any card (home, up-next list, sidebar) to move or remove it.
 - **Proof for every number.** Each amount shows the exact Hindi phrase and a timestamp into the video.
 - **Honest about uncertainty.** Vague amounts ("swaad anusaar") and ingredients that are only shown, never said, are marked low confidence instead of being invented.
 - **Fix the captions, fix the recipe.** Auto-captions mishear Hindi (हेल्दी → हल्दी, गुड़ → गोल्ड). Andaaz Se flags likely mistakes, you tap the right word, and the recipe rebuilds.
@@ -44,7 +46,7 @@ flowchart LR
 
   subgraph L ["AWS Lambda handler: andaaz.handlers.api (Powertools logs + EMF metrics)"]
     SRC["① Hindi transcript<br/>YouTube captions (yt-dlp) · .vtt upload<br/>· Whisper for recordings (laptop)"]:::today
-    P["② Parser + units table<br/>rules.py, units.json<br/>plain Python, 110 tests, no AI"]:::today
+    P["② Parser + units table<br/>rules.py, units.json<br/>plain Python, 112 tests, no AI"]:::today
     F["③ Confidence + readable steps<br/>हिंदी + English, cook's words kept<br/>fusion.py, method.py, assist.py"]:::today
     TR["Amazon Transcribe /<br/>Translate / Bedrock"]:::off
     SRC --> P --> F
@@ -131,7 +133,7 @@ Errors are always `{"error": "...", "code": "...", "request_id": "..."}` with a 
 | Reliability | API Gateway throttling (5 req/s, burst 10); yt-dlp timeouts and retries; caption-upload fallback when YouTube blocks cloud IPs; recipe cache by video id |
 | Observability | One JSON log line per request (request id, status, latency, ingredient count); X-Ray tracing; CloudWatch alarms (errors, throttles, p95 latency, 5xx) → SNS e-mail; CloudWatch dashboard with a Logs Insights panel |
 | Cost control | Serverless, pay-per-request DynamoDB, 7-day S3 expiry, 1-week log retention, optional $5 budget alert (`-c alertEmail=…`); everything is on the AWS Free plan list |
-| Quality | GitHub Actions CI on every push: ruff lint, 86 unit tests on Python 3.12 and 3.14, CDK assertion tests, a smoke test of the built Lambda package, `cdk synth` |
+| Quality | GitHub Actions CI on every push: ruff lint, 112 unit tests on Python 3.12 and 3.14, CDK assertion tests, a smoke test of the built Lambda package, `cdk synth` |
 | Accessibility | Keyboard and screen-reader friendly (labels, live regions, focus styles, skip link), light theme by default with a remembered dark-mode switch, reduced motion, mobile layout, print view |
 
 ## Failure cases we handle
@@ -191,7 +193,7 @@ cdk deploy -c alertEmail=you@example.com   # optional: alarm and budget e-mails
 ## Tests
 
 ```bash
-pytest -q                                  # 110 tests: units, parser, method, captions, questions, API, eval
+pytest -q                                  # 112 tests: units, parser, method, captions, questions, API, eval
 pip install -r infra/requirements.txt && python infra/build_lambda.py
 pytest -q infra/tests -c /dev/null         # CDK assertions (IAM, alarms, throttling, S3)
 python -m andaaz.ablation --captions <dir> --json data/eval_summary.json   # ablation table
