@@ -28,7 +28,7 @@ Built for the WeMakeDevs x AWS Winter Hacks hackathon (Dec 17 to 20, 2026), with
 
 ## Architecture
 
-Green boxes run today on a laptop and in CI. Orange dashed boxes are defined in AWS CDK and SAM and checked in CI, ready for `cdk deploy`. Grey dotted boxes are optional and off by default. Full detail, with operations, evaluation and CI/deploy diagrams: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Green boxes run today on a laptop and in CI. Orange dashed boxes are defined in AWS CDK and SAM and checked in CI, ready for `cdk deploy`. Grey dotted boxes are optional and off by default. Read it left to right: a link or recording becomes a Hindi transcript, plain code turns the words into grams, and the result is saved. Full detail, with operations, evaluation and CI/deploy diagrams: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Image files (SVG, PNG, JPG) are in [docs/architecture/](docs/architecture/).
 
 ```mermaid
 flowchart LR
@@ -36,14 +36,14 @@ flowchart LR
   classDef ready fill:#fff4e5,stroke:#ef6c00,stroke-dasharray:6 4,color:#111
   classDef off fill:#f4f4f4,stroke:#999,stroke-dasharray:2 3,color:#555
 
-  U["Browser<br/>web/index.html"]:::today
+  U["Browser<br/>web/index.html<br/>recordings kept in IndexedDB, PDF"]:::today
   LOC["Local API Gateway emulator<br/>python -m andaaz.local_lambda"]:::today
   APIGW["Amazon API Gateway<br/>HTTP API, throttled"]:::ready
 
   subgraph L ["AWS Lambda handler: andaaz.handlers.api (Powertools logs + EMF metrics)"]
-    SRC["Hindi transcript<br/>YouTube captions (yt-dlp) · .vtt upload<br/>· Whisper for recordings (laptop)"]:::today
-    P["Parser + units table<br/>rules.py, units.json<br/>plain Python, 110 tests, no AI"]:::today
-    F["Confidence + method<br/>fusion.py, method.py, assist.py"]:::today
+    SRC["① Hindi transcript<br/>YouTube captions (yt-dlp) · .vtt upload<br/>· Whisper for recordings (laptop)"]:::today
+    P["② Parser + units table<br/>rules.py, units.json<br/>plain Python, 110 tests, no AI"]:::today
+    F["③ Confidence + readable steps<br/>हिंदी + English, cook's words kept<br/>fusion.py, method.py, assist.py"]:::today
     TR["Amazon Transcribe /<br/>Translate / Bedrock"]:::off
     SRC --> P --> F
     TR -.-> SRC
