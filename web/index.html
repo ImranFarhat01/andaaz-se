@@ -133,6 +133,13 @@ svg.i.s { width: 18px; height: 18px; }
 .vmenu button:disabled { opacity: .4; cursor: default; }
 .vmenu hr { border: 0; border-top: 1px solid var(--bg3); margin: 6px 0; }
 .restore { margin-top: 24px; }
+.mwrap { position: relative; }
+.mwrap > a { padding-right: 30px; }
+.mwrap .vmenu-btn { top: 0; right: -6px; width: 28px; height: 28px; font-size: 18px; }
+.mwrap .vmenu { top: 32px; }
+.side .mwrap .vmenu-btn { top: 50%; transform: translateY(-50%); right: 0; opacity: 0; }
+.side .mwrap:hover .vmenu-btn, .side .mwrap .vmenu-btn:focus-visible, .side .mwrap .vmenu-btn[aria-expanded="true"] { opacity: .8; }
+.side .mwrap .vmenu { left: 8px; right: auto; z-index: 40; }
 .thumb { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: var(--bg2); }
 .thumb img { position: relative; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s; }
 .vcard:hover .thumb img { transform: scale(1.03); }
@@ -596,8 +603,10 @@ function vcard(r, k, n) {
     <div class="vmeta"><span class="avatar" style="background:${colorFor(r.channel || r.title)}">${esc((r.channel || r.title || "?").trim()[0] || "?")}</span>
       <div><h3>${esc(r.title || r.id)}</h3><p>${esc(r.channel || (isMine(r.id) ? mineLabel(r.id) : "YouTube"))}</p>
       <p>${r.ingredients != null ? `${Number(r.steps) || 0} steps · measured` : "Not measured yet"}</p></div></div></a>
-    <button type="button" class="vmenu-btn" data-menu="${esc(r.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="More actions for ${esc(r.title || r.id)}">⋮</button></div>`;
+    ${menuBtn(r)}</div>`;
 }
+const menuBtn = (r) => `<button type="button" class="vmenu-btn" data-menu="${esc(r.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="More actions for ${esc(r.title || r.id)}">⋮</button>`;
+function redrawLists() { if (!$("v-home").hidden) drawGrid(); drawSideRecent(); if (current && !$("v-watch").hidden) drawMore(); }
 function homeItems() {
   const have = new Set(list.map((r) => r.id));
   let items = [...list, ...SAMPLES.filter((s) => !have.has(s.id))].filter((r) => !home.hidden.includes(r.id));
@@ -625,7 +634,7 @@ function moveCard(id, how) {
   ids.splice(k, 1);
   const to = how === "top" ? 0 : how === "up" ? Math.max(0, k - 1) : how === "down" ? Math.min(ids.length, k + 1) : ids.length;
   ids.splice(to, 0, id);
-  home.order = ids; saveHome(); drawGrid();
+  home.order = ids; saveHome(); redrawLists();
   document.querySelector(`[data-menu="${CSS.escape(id)}"]`)?.focus();
 }
 document.addEventListener("click", (e) => {
@@ -633,12 +642,12 @@ document.addEventListener("click", (e) => {
   const act = e.target.closest("[data-act]");
   if (act) {
     const id = act.closest(".vmenu").dataset.for, a = act.dataset.act; closeMenus();
-    if (a === "remove") { home.hidden.push(id); saveHome(); drawGrid(); drawSideRecent(); toast("Removed from home. “Show removed” brings it back."); }
+    if (a === "remove") { home.hidden.push(id); saveHome(); redrawLists(); toast("Removed from home. “Show removed” brings it back."); }
     else if (a === "open") location.hash = `#/watch/${encodeURIComponent(id)}`;
     else moveCard(id, a);
     return;
   }
-  if (e.target.id === "restore") { home.hidden = []; saveHome(); drawGrid(); drawSideRecent(); return; }
+  if (e.target.id === "restore") { home.hidden = []; saveHome(); redrawLists(); return; }
   if (!mb) return closeMenus();
   e.preventDefault();
   const open = mb.getAttribute("aria-expanded") === "true"; closeMenus(); if (open) return;
@@ -655,7 +664,8 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.querySelector(".vmenu")) { const b = document.querySelector(".vmenu-btn[aria-expanded=true]"); closeMenus(); b?.focus(); } });
 function drawSideRecent() {
-  $("siderecent").innerHTML = list.filter((r) => !home.hidden.includes(r.id)).slice(0, 6).map((r) => `<a href="#/watch/${encodeURIComponent(r.id)}">${thumb(r.id) ? `<img src="${thumb(r.id)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph'}))">` : `<span class="ph"></span>`}<span>${esc(r.title || r.id)}</span></a>`).join("")
+  const seen = new Set(list.map((r) => r.id));
+  $("siderecent").innerHTML = homeItems().filter((r) => seen.has(r.id)).slice(0, 6).map((r) => `<div class="mwrap" data-card="${esc(r.id)}"><a href="#/watch/${encodeURIComponent(r.id)}">${thumb(r.id) ? `<img src="${thumb(r.id)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph'}))">` : `<span class="ph"></span>`}<span>${esc(r.title || r.id)}</span></a>${menuBtn(r)}</div>`).join("")
     || `<p class="fine">Nothing yet.</p>`;
 }
 document.querySelectorAll("[data-filter]").forEach((b) => b.addEventListener("click", () => {
@@ -940,9 +950,10 @@ function printRecipe() {
 }
 function drawMore() {
   const el = $("more"); if (!el) return;
-  const items = [...list, ...SAMPLES.filter((s) => !list.some((r) => r.id === s.id))].filter((r) => r.id !== current?.id).slice(0, 8);
-  el.innerHTML = items.map((r) => `<a href="#/watch/${encodeURIComponent(r.id)}"><div class="thumb"><div class="ph">${PLAY}</div>${thumb(r.id) ? `<img src="${thumb(r.id)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</div>
-    <div><h4>${esc(r.title || r.id)}</h4><p>${esc(r.channel || "")}</p><p>${r.ingredients != null ? `${Number(r.ingredients)} ingredients` : "Try it"}</p></div></a>`).join("");
+  const items = homeItems().filter((r) => r.id !== current?.id).slice(0, 8);
+  el.innerHTML = items.map((r) => `<div class="mwrap" data-card="${esc(r.id)}"><a href="#/watch/${encodeURIComponent(r.id)}"><div class="thumb"><div class="ph">${PLAY}</div>${thumb(r.id) ? `<img src="${thumb(r.id)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</div>
+    <div><h4>${esc(r.title || r.id)}</h4><p>${esc(r.channel || (isMine(r.id) ? mineLabel(r.id) : ""))}</p><p>${r.ingredients != null ? `${Number(r.ingredients)} ingredients` : "Try it"}</p></div></a>
+    ${menuBtn(r)}</div>`).join("");
 }
 function seek(t) {
   const rv = $("recplayer");
