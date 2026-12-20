@@ -195,3 +195,7 @@ def test_amount_between_two_names_goes_by_the_cooks_habit():
     p = _phrases("जीरा आधा छोटी चम्मच डालेंगे", "फिर हल्दी आधा छोटी चम्मच डालेंगे",
                  "चाट मसाला 1 छोटा चम्मच हरा धनिया")
     assert p["chaat_masala"] == "1 छोटा चम्मच" and p["coriander_leaves"] == ""
+
+
+def test_to_before_a_unit_is_two():
+    assert _phrases("तो कप आटा")["atta"] == "दो कप"

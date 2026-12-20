@@ -251,6 +251,9 @@ def _stream(transcript: dict | None) -> tuple[list[str], list[float]]:
     for k in range(1, len(toks)):
         if toks[k] in _SLIPS and toks[k - 1] in _SLIP_BEFORE:
             toks[k] = _SLIPS[toks[k]]
+        # speech-to-text hears "दो कप" as "तो कप": before a unit word, "तो" ("then") is the number two
+        if toks[k - 1] in ("तो", "to") and toks[k] in units.UNIT_WORDS:
+            toks[k - 1] = "दो"
         # "धनिया पाउडर डाल दो": after a verb, "दो" means "give/put", not the number two
         nxt = toks[k + 1] if k + 1 < len(toks) else ""
         unit_next = _is_qty(nxt) and nxt not in _FILLER and units._parse_number(nxt) is None   # "दो चम्मच"
