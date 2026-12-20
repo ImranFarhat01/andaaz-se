@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo/winter-dadi.svg" width="180" alt="Andaaz Se logo: Dadi holding a steaming katora on a winter night, with a question mark over her head, saying andaaz se!"></p>
+
 # Andaaz Se
 
 [![CI](https://github.com/ImranFarhat01/andaaz-se/actions/workflows/ci.yml/badge.svg)](https://github.com/ImranFarhat01/andaaz-se/actions/workflows/ci.yml)
