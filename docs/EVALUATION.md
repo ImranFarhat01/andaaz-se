@@ -137,3 +137,14 @@ A Masala Kitchen idiyappam video run on the user's laptop showed amounts the par
 - A bare "धनिया" measured in spoons is coriander powder; "हरा धनिया" or a handful stays leaves.
 
 Effect: videos 4–9 coverage 49→52%, within ±25% 71→73%; corpus dev amount match 95.7→95.9%, test 95.0→95.1%. Recall and precision unchanged.
+
+## 8. Readable steps on 366 written Hindi recipes (20 Dec)
+
+Every step now has a readable version built from what the step contains (action, ingredients with grams, heat, time, "until" cue), in Hindi and English, with the cook's own words kept underneath. To check that this works beyond our videos, `python -m andaaz.method_eval IndianFoodDataset.csv --split test` feeds each Archana's Kitchen Hindi method in as captions and compares the cooking actions in our steps with the dataset's own English translation.
+
+| Split | Recipes | Sentences | Readable steps | Action precision | Action recall |
+| --- | --- | --- | --- | --- | --- |
+| Dev (used to add परोसें, गूंधें, उबलने) | 328 | 4,133 | 1,761 | 92.7% | 94.1% |
+| Test (only scored) | 366 | 4,421 | 1,922 | 92.9% | 94.8% |
+
+"Roast" and "fry" count as one action, because translations use them interchangeably for भूनना. Lines that are only YouTube requests (subscribe, bell icon, share) are never steps.

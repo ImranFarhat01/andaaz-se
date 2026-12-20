@@ -57,3 +57,13 @@ def test_fillers_removed_from_hindi():
 
 def test_empty_transcript():
     assert build_method({"segments": []}) == []
+
+
+def test_readable_hindi_step_has_amount_heat_and_time():
+    from andaaz.method import build_method
+    tr = {"segments": [{"t": 0, "end": 4, "text": "तो अब कढ़ाई में दो चम्मच घी डाल दीजिए।"},
+                       {"t": 30, "end": 36, "text": "अब इसको धीमी आंच पर 10 मिनट तक सुनहरा होने तक भून लीजिए।"}]}
+    recipe = {"ingredients": [{"key": "ghee", "name": "ghee", "phrase": "दो चम्मच", "amount": 27, "amount_unit": "g", "t": 0}]}
+    steps = build_method(tr, recipe)
+    assert "घी (27 g) डालें।" in steps[0]["plain_hi"]
+    assert steps[-1]["plain_hi"] == "इसे धीमी आंच पर 10 मिनट सुनहरा होने तक भूनें।"

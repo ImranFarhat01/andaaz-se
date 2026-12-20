@@ -144,6 +144,7 @@ svg.i.s { width: 18px; height: 18px; }
 .vmeta h3 { margin: 0 28px 4px 0; font: 600 16px/1.35 var(--sans); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .vmeta p { margin: 0; color: var(--ink2); font-size: 14px; line-height: 1.4; }
 .empty { color: var(--ink2); padding: 32px 0; }
+.step p.said { color: var(--ink2); font-size: 13px; margin: 4px 0 0; }
 .tablewrap { overflow-x: auto; }
 table.fc { border-collapse: collapse; width: 100%; font-size: 14px; }
 table.fc th, table.fc td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--bg3); }
@@ -805,7 +806,8 @@ function hintChips(s) {
   return (out.length ? `<div class="hints">${out.join("")}</div>` : "")
     + (until ? `<div class="checkpoint">✓ ${hi ? "आगे तब बढ़ें जब:" : "Move on when:"} ${esc(until)}</div>` : "");
 }
-const stepText = (s, k) => { const e = (stepEdits[current.id] || {})[k]; return (e && e[lang]) || (lang === "hi" ? s.hi : s.en); };
+/* the readable step (built from what was said: action, ingredients with grams, heat, time); the cook's own words stay under it */
+const stepText = (s, k) => { const e = (stepEdits[current.id] || {})[k]; return (e && e[lang]) || (lang === "hi" ? (s.plain_hi || s.hi) : s.en); };
 const isEdited = (k) => Boolean(((stepEdits[current.id] || {})[k] || {})[lang]);
 const tsBtn = (t, label) => t == null || !(YT_ID.test(current?.video?.id || "") || isRec(current?.id)) ? "" :
   `<button type="button" class="ts" data-t="${Number(t)}" aria-label="Play ${esc(label)} at ${fmtT(t)}">${PLAY}${fmtT(t)}</button>`;
@@ -813,13 +815,14 @@ function methodBlock() {
   const steps = current.method || [];
   if (!steps.length) return `<p class="empty">No steps found in this video.</p>`;
   const auto = steps.some((s) => s.en_source === "rules");
-  return `<div class="tabhead"><span>${steps.length} ${lang === "hi" ? "स्टेप्स, वीडियो में बोले गए शब्दों से" : "steps, from what the cook said"}</span>
+  return `<div class="tabhead"><span>${steps.length} ${lang === "hi" ? "स्टेप्स, साफ़ भाषा में; 🗣 के नीचे वीडियो के अपने शब्द" : "steps, written out plainly; 🗣 shows the cook's own words"}</span>
       <div class="seg" role="group" aria-label="Language of the method">
         <button type="button" data-lang="hi" aria-pressed="${lang === "hi"}" lang="hi">हिंदी</button><button type="button" data-lang="en" aria-pressed="${lang === "en"}">English</button></div></div>
     <ol class="steps">${steps.map((s, k) => `<li class="step" data-step="${k}"><span class="n">${k + 1}</span>
-      <div><p ${lang === "hi" ? 'lang="hi"' : ""}>${esc(stepText(s, k))}${isEdited(k) ? '<span class="edited">(edited by you)</span>' : ""}</p>${hintChips(s)}</div>
+      <div><p ${lang === "hi" ? 'lang="hi"' : ""}>${esc(stepText(s, k))}${isEdited(k) ? '<span class="edited">(edited by you)</span>' : ""}</p>
+        ${s.plain_hi && s.plain_hi !== s.hi ? `<p class="said" lang="hi" title="${lang === "hi" ? "वीडियो में बोले गए शब्द" : "The cook's own words"}">🗣 ${esc(s.hi)}</p>` : ""}${hintChips(s)}</div>
       <div>${tsBtn(s.t, `step ${k + 1}`)}<button type="button" class="edit" data-edit="${k}" aria-label="Edit step ${k + 1}">Edit</button></div></li>`).join("")}</ol>
-    <p class="note">${lang === "hi" ? "ये स्टेप्स वीडियो की आवाज़ से अपने-आप बने हैं।" : auto ? "English steps are written automatically from the Hindi steps by simple rules, so they are short and plain." : "English steps are machine-translated from the Hindi steps."}</p>`;
+    <p class="note">${lang === "hi" ? "ये स्टेप्स वीडियो की आवाज़ से अपने-आप बने हैं; कोई स्टेप गलत लगे तो Edit से ठीक करें।" : auto ? "English steps are written automatically from the Hindi steps by simple rules, so they are short and plain." : "English steps are machine-translated from the Hindi steps."}</p>`;
 }
 function drawWatch() {
   const r = current, v = r.video || {}, steps = r.method || [];

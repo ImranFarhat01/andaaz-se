@@ -33,7 +33,7 @@ flowchart LR
   U[Browser] -->|HTTPS| APIGW[Amazon API Gateway<br/>HTTP API, throttled]
   APIGW --> L[AWS Lambda<br/>Python 3.12, X-Ray]
   L -->|Hindi captions| YT[(YouTube)]
-  L --> P[Parser + unit conversion<br/>plain Python, 108 tests]
+  L --> P[Parser + unit conversion<br/>plain Python, 109 tests]
   P --> DB[(Amazon DynamoDB<br/>recipes)]
   L --> CW[Amazon CloudWatch<br/>JSON logs, alarms, dashboard]
   CW --> SNS[Amazon SNS<br/>e-mail alerts]
@@ -171,7 +171,7 @@ cdk deploy -c alertEmail=you@example.com   # optional: alarm and budget e-mails
 ## Tests
 
 ```bash
-pytest -q                                  # 108 tests: units, parser, method, captions, questions, API, eval
+pytest -q                                  # 109 tests: units, parser, method, captions, questions, API, eval
 pip install -r infra/requirements.txt && python infra/build_lambda.py
 pytest -q infra/tests -c /dev/null         # CDK assertions (IAM, alarms, throttling, S3)
 python -m andaaz.ablation --captions <dir> --json data/eval_summary.json   # ablation table
@@ -226,6 +226,8 @@ python -m andaaz.pipeline clip.mp4 --mode video --reuse
 ```
 
 ## Evaluation
+
+**Readable steps that generalise.** Each step is written out plainly in Hindi and English (action, ingredients with grams, heat, time), with the cook's own words kept underneath. On 366 written Hindi recipes we never tuned on, the cooking actions in our steps match the dataset's English translation with 93% precision and 95% recall ([details](docs/EVALUATION.md#8-readable-steps-on-366-written-hindi-recipes-20-dec)).
 
 **Generalisation, not just our videos.** On 7,244 written Hindi ingredient lines from Archana's Kitchen that we never tuned on, the parser recognises the ingredient in 98% of lines (was 84%), names the same ingredient as the English translation in 98%, and reads the same number and unit in 95% (was 30%). Half of the 1,206 recipes were used to find missing words; the other half is only scored. Details: [docs/EVALUATION.md](docs/EVALUATION.md#6-generalisation-check-on-13865-written-hindi-ingredient-lines-18-dec).
 

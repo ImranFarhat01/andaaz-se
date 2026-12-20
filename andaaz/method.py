@@ -39,8 +39,8 @@ _ACTIONS = [
     ("add", ("डाल", "ऐड", "एड")),
     ("roast", ("भून", "भुन", "रोस्ट", "सेंक", "सेक")),
     ("fry", ("तल", "फ्राई")),
-    ("boil", ("उबाल",)),
-    ("knead", ("गूंथ", "गूँथ", "गुंथ")),
+    ("boil", ("उबाल", "उबल")),
+    ("knead", ("गूंथ", "गूँथ", "गुंथ", "गूंध", "गूँध", "गुंध")),
     ("roll", ("बेल",)),
     ("shape", ("बांध", "बाँध")),
     ("mix", ("मिला", "मिक्स")),
@@ -49,7 +49,7 @@ _ACTIONS = [
     ("stir", ("चला",)),
     ("cool", ("ठंडा",)),
     ("off", ("बंद",)),
-    ("serve", ("सर्व",)),
+    ("serve", ("सर्व", "परोस")),
 ]
 _NOT_ACTION = {"ढक्कन", "भुना", "भुनी", "सेकंड", "सेकेंड", "तलवार", "मतलब", "मिलते", "मिलती", "मिलता", "मिले", "मिलेगा", "बेलन",
                "पकाया", "पकाते", "बंदा"}
@@ -88,7 +88,8 @@ MAX_CLAUSES = 3
 
 
 def _norm(w: str) -> str:
-    return unicodedata.normalize("NFC", w).lower().replace("\u093c", "")
+    # punctuation off: Whisper writes "लेंगे।" and "घी," where captions have none
+    return unicodedata.normalize("NFC", w).lower().replace("\u093c", "").strip("।॥,.!?;:\"'")
 
 
 def _words(transcript: dict) -> list[tuple[str, float]]:
@@ -276,6 +277,68 @@ def english(step: dict, recipe_items: dict[str, dict]) -> str:
     return " ".join(out)
 
 
+def _join_hi(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " और " + names[-1]
+
+
+def hindi(step: dict) -> str:
+    """A clean Hindi instruction from the same parts as the English one (actions, ingredients with
+    grams, heat, time, "until" cue), so every video gets readable steps, not only tidy speakers."""
+    acts, keys, norm = step["actions"], step["ingredients"], step["_norm"]
+    names = []
+    for k in keys:
+        ing = get(k)
+        name = ing.hi if ing else k
+        alt_key = step.get("alts", {}).get(k)
+        if alt_key and get(alt_key):
+            name = f"{name} या {get(alt_key).hi}"
+        amt = step["amounts"].get(k)
+        names.append(f"{name} ({amt})" if amt else name)
+    heat, mins, until = cues(norm)
+    tail = "".join([f" {_HEAT_HI[heat]} पर" if heat else "", f" {mins} मिनट" if mins else "",
+                    f" {_UNTIL_HI[until]}" if until else ""])
+    out = []
+    things = _join_hi(names) if names else ""
+    if "heat" in acts:
+        fats = [n for n, k in zip(names, keys) if k in _HEATABLE]
+        out.append(f"कढ़ाई में {_join_hi(fats)} गरम करें।" if fats else "कढ़ाई गरम करें।")
+        rest = [n for n, k in zip(names, keys) if k not in _HEATABLE]
+        things = _join_hi(rest) if rest else ""
+    if "add" in acts and things:
+        top = any(w in ("ऊपर", "गार्निश") for w in norm)
+        out.append(f"{'ऊपर से ' if top else ''}{things} डालें।")
+        things = ""
+    if "roast" in acts or "fry" in acts:
+        out.append(f"{things + ' को' if things else 'इसे'}{tail} {'तलें' if 'fry' in acts else 'भूनें'}।")
+        tail, things = "", ""
+    if "boil" in acts:
+        out.append(f"{things + ' को' if things else 'इसे'}{tail} उबालें।")
+        tail, things = "", ""
+    if "knead" in acts:
+        out.append(f"{things + ' से' if things else ''} आटा गूंथ लें।".strip())
+    if "roll" in acts:
+        out.append("बेल लें।")
+    if "shape" in acts:
+        out.append("गरम रहते ही लड्डू बांध लें।")
+    if "mix" in acts:
+        out.append(f"{things} मिलाएं।" if things else "अच्छी तरह मिलाएं।")
+        things = ""
+    if "cook" in acts or ("cover" in acts and tail):
+        out.append(f"{'ढककर' if 'cover' in acts else ''}{tail} पकाएं।".strip())
+        tail = ""
+    elif "cover" in acts:
+        out.append("ढक दें।")
+    if "stir" in acts:
+        out.append("बीच-बीच में चलाते रहें ताकि चिपके नहीं।")
+    if "cool" in acts:
+        out.append("ठंडा होने दें।")
+    if "off" in acts:
+        out.append("आंच बंद करें।")
+    if "serve" in acts:
+        out.append("परोसें।")
+    return " ".join(out)
+
+
 def build_method(transcript: dict, recipe: dict | None = None) -> list[dict]:
     """[{"t": seconds, "hi": "...", "en": "...", "ingredients": [keys]}] in video order."""
     items = {i.get("key") or i.get("name"): i for i in (recipe or {}).get("ingredients", [])}
@@ -338,8 +401,8 @@ def build_method(transcript: dict, recipe: dict | None = None) -> list[dict]:
         en = english(s, items)
         if not en:
             continue
-        out.append({"n": len(out) + 1, "t": s["t"], "hi": s["hi"], "en": en, "ingredients": s["ingredients"],
-                    "hints": hints(s["_norm"])})
+        out.append({"n": len(out) + 1, "t": s["t"], "hi": s["hi"], "en": en, "plain_hi": hindi(s),
+                    "ingredients": s["ingredients"], "hints": hints(s["_norm"])})
     # drop repeats: the same English twice in a row, or a lone "Serve." before the real serving step
     out = [s for k, s in enumerate(out)
            if not (k + 1 < len(out) and (s["en"] == out[k + 1]["en"]
@@ -347,6 +410,7 @@ def build_method(transcript: dict, recipe: dict | None = None) -> list[dict]:
     serves = [s for s in out if s["en"].endswith("Serve.")]
     for s in serves[:-1]:            # serve once, at the end
         s["en"] = s["en"][: -len("Serve.")].strip()
+        s["plain_hi"] = s["plain_hi"].removesuffix("परोसें।").strip()
     out = [s for s in out if s["en"]]
     for k, s in enumerate(out, 1):
         s["n"] = k
