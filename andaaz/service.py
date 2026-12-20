@@ -8,6 +8,7 @@ import gzip
 import hashlib
 import json
 import os
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -152,8 +153,26 @@ def recipe_from_video(data: bytes, suffix: str = ".webm", title: str = "") -> di
     return recipe
 
 
+def text_transcript(text: str) -> dict:
+    """A typed Hindi recipe read like speech: each sentence (।, ?, !, or a new line) becomes one 'line'.
+    Lines get 5-second steps, so the step builder groups them as it would a slow, clear cook."""
+    lines = [x.strip(" ,") for x in re.split(r"[।॥?!\n]+|\.(?!\d)", text) if x.strip(" ,")]
+    return {"text": " ".join(lines), "language": "hi", "backend": "typed",
+            "segments": [{"t": 7.0 * i, "end": 7.0 * i + 5, "text": ln + "।"} for i, ln in enumerate(lines)]}
+
+
+def recipe_from_text(text: str, title: str = "") -> dict:
+    """A recipe typed or pasted in Hindi: the same parser and step builder, no speech-to-text."""
+    rid = "txt-" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+    recipe = recipe_from_transcript(text_transcript(text), {"id": rid, "title": title or "My written recipe"}, speech="typed")
+    _save(recipe)
+    return recipe
+
+
 def create(body: dict) -> dict:
     """body is already validated by andaaz.api.validate."""
+    if body.get("text"):
+        return recipe_from_text(body["text"], body.get("title", ""))
     if body.get("vtt"):
         return recipe_from_vtt(body["vtt"], body.get("url", ""), body.get("title", ""))
     return recipe_from_youtube(body.get("url", ""))

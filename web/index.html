@@ -259,6 +259,9 @@ table.fc code { font-size: 12px; color: var(--ink2); word-break: break-word; }
 .card ol li { margin: 4px 0; }
 .field { display: grid; gap: 6px; margin: 14px 0; }
 .field label { font-weight: 600; }
+.field textarea { min-height: 120px; resize: vertical; border: 1px solid var(--bg3); border-radius: 8px; padding: 10px 12px; font: 400 15px/1.6 var(--sans); color: var(--ink); background: var(--bg); }
+.player .textbox { position: absolute; inset: 0; overflow: auto; padding: 28px 32px; background: #fffaf3; color: #3b2a1a; font: 400 17px/1.8 var(--sans); }
+.player .textbox b { display: block; font: 600 13px var(--sans); letter-spacing: .04em; text-transform: uppercase; color: #b4532a; margin-bottom: 8px; }
 .field input[type=text] { height: 40px; border: 1px solid var(--bg3); border-radius: 8px; padding: 0 12px; font: 400 15px/1 var(--sans); color: var(--ink); background: var(--bg); }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .or { display: flex; align-items: center; gap: 10px; color: var(--ink2); margin: 18px 0; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
@@ -458,6 +461,12 @@ table.fc code { font-size: 12px; color: var(--ink2); word-break: break-word; }
           <label class="btn" for="vtt"><svg class="i s" viewBox="0 0 24 24"><path d="M5 20h14v-2H5zm7-16-5 5h3v6h4V9h3z"/></svg>Upload captions (.vtt)</label>
           <input id="vtt" type="file" accept=".vtt,.srt,text/vtt" class="sr-only">
         </div>
+        <div class="or">or write it</div>
+        <div class="field">
+          <label for="rectext">Type or paste the recipe in Hindi (देवनागरी), the way you'd say it</label>
+          <textarea id="rectext" maxlength="20000" placeholder="दो कटोरी आटा लो, एक चुटकी नमक और थोड़ा सा घी डालो। फिर आटा गूंध लो।"></textarea>
+        </div>
+        <div class="row"><button type="button" class="btn brand" id="textsend">Measure my text</button></div>
         <p class="note">Speech-to-text for recordings runs with open-source Whisper on this computer (one-time install), or with Amazon Transcribe when deployed on AWS. YouTube links don't need either.</p>
       </div>
     </div>
@@ -565,14 +574,20 @@ function amountText(i, f = factor) {
   return `${n} ${i.amount_unit || "g"}`;
 }
 let thumbs = (() => { try { return JSON.parse(localStorage.getItem("andaaz-thumbs") || "{}"); } catch { return {}; } })();
-const thumb = (id) => YT_ID.test(id || "") ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : (thumbs[id] || "");
+const thumb = (id) => YT_ID.test(id || "") ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : (thumbs[id] || (isTxt(id) ? TEXT_THUMB : ""));
 const CAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11z"/></svg>';
 /* home page: your own order and removed cards, kept in this browser */
 let home = (() => { try { return { hidden: [], order: [], ...JSON.parse(localStorage.getItem("andaaz-home") || "{}") }; } catch { return { hidden: [], order: [] }; } })();
 const saveHome = () => store.set("andaaz-home", JSON.stringify(home));
-const isMine = (id) => /^(rec|upload)-/.test(id || "");
+const isMine = (id) => /^(rec|upload|txt)-/.test(id || "");
+const isTxt = (id) => /^txt-/.test(id || "");
+/* the card picture for a typed recipe */
+const TEXT_THUMB = "data:image/svg+xml;utf8," + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><rect width="320" height="180" fill="#fff3e6"/>' +
+  [52, 74, 96, 118].map((y, i) => `<rect x="60" y="${y}" width="${[200, 170, 190, 120][i]}" height="8" rx="4" fill="#f2b38a"/>`).join("") +
+  '<text x="160" y="156" font-family="system-ui,sans-serif" font-size="15" font-weight="600" fill="#b4532a" text-anchor="middle">Written recipe</text></svg>');
 const isRec = (id) => /^rec-/.test(id || "");
-const mineLabel = (id) => (isRec(id) ? "Your recording" : "Your caption file");
+const mineLabel = (id) => (isRec(id) ? "Your recording" : isTxt(id) ? "Your written recipe" : "Your caption file");
 
 /* ---------- API ---------- */
 async function api(path, opts) {
@@ -785,6 +800,11 @@ async function sendVideo(blob, title, name) {
     { method: "POST", headers: { "Content-Type": type }, body: blob });
   if (r?.id) { await saveRecording(r.id, blob); if (current?.id === r.id && !$("v-watch").hidden) drawWatch(); }
 }
+$("textsend").addEventListener("click", () => {
+  const text = $("rectext").value.trim();
+  if (!text) return setStatus("Type the recipe first, in Hindi.", "error");
+  create({ text, title: $("rectitlein").value.trim() }, "Measuring your recipe…");
+});
 $("vidfile").addEventListener("change", async () => {
   const f = $("vidfile").files[0]; if (!f) return;
   await sendVideo(f, $("rectitlein").value.trim() || f.name.replace(/\.[^.]+$/, ""), f.name);
@@ -867,7 +887,8 @@ function drawWatch() {
     <div>
       <div class="player">${YT_ID.test(v.id || "")
         ? `<iframe id="player" src="https://www.youtube-nocookie.com/embed/${v.id}?rel=0" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen title="Recipe video"></iframe>`
-        : isRec(r.id) ? recPlayer(r.id) : `<div class="noplayer">Made from an uploaded caption file, so there is no video to play.</div>`}</div>
+        : isRec(r.id) ? recPlayer(r.id)
+        : isTxt(r.id) ? `<div class="textbox"><b>Written recipe</b>${(r.transcript?.segments || []).map((g) => esc(g.text)).join(" ").replace(/\s+।/g, "।")}</div>` : `<div class="noplayer">Made from an uploaded caption file, so there is no video to play.</div>`}</div>
       <h1>${esc(r.title || "Recipe")}</h1>
       <div class="owner">
         <div class="who">${ch ? `<span class="avatar" style="background:${colorFor(ch)}">${esc(ch.trim()[0])}</span><div><b>${esc(ch)}</b><span>${r.meta?.seconds != null ? `Measured in ${r.meta.seconds} s` : ""}</span></div>` : ""}</div>
@@ -882,7 +903,7 @@ function drawWatch() {
       </div>
       ${(r.caption_flags || []).length && !(r.meta || {}).corrected_lines ? `<div class="alert"><span><b>${r.caption_flags.length} caption lines may be misheard.</b> Fixing them first makes the amounts more accurate.</span><button type="button" class="btn" data-tabbtn="captions">Review captions</button></div>` : ""}
       <div class="desc">
-        <div class="line"><span>${n} ingredients</span>${r.dish ? `<span>Dish: ${esc(r.dish)}</span>` : ""}${(r.meta || {}).corrected_lines ? `<span>${r.meta.corrected_lines} captions fixed by you</span>` : ""}<span>${measured} with amounts</span><span>${steps.length} steps</span><span>${r.meta?.speech === "whisper" ? "Whisper speech-to-text" : "From Hindi captions"}</span></div>
+        <div class="line"><span>${n} ingredients</span>${r.dish ? `<span>Dish: ${esc(r.dish)}</span>` : ""}${(r.meta || {}).corrected_lines ? `<span>${r.meta.corrected_lines} captions fixed by you</span>` : ""}<span>${measured} with amounts</span><span>${steps.length} steps</span><span>${r.meta?.speech === "whisper" ? "Whisper speech-to-text" : r.meta?.speech === "typed" ? "Typed in Hindi" : "From Hindi captions"}</span></div>
         <div class="meters">
           <div class="meter"><b>${pct(measured)}%</b><span>have an amount</span><div class="bar"><i style="width:${pct(measured)}%"></i></div></div>
           <div class="meter"><b>${pct(sure)}%</b><span>medium or high confidence</span><div class="bar"><i style="width:${pct(sure)}%"></i></div></div>
@@ -908,7 +929,7 @@ function drawWatch() {
     </div>
     <aside>
       ${steps.length ? `<section class="panel chapters-panel" aria-label="Steps"><header><b>${lang === "hi" ? "स्टेप्स" : "Steps"}</b><span>${steps.length} chapters</span></header>
-        <ol class="chapters">${steps.map((s, k) => `<li><button type="button" data-chapter="${k}" aria-current="${k === activeStep}"><span class="t">${fmtT(s.t)}</span><span class="c" ${lang === "hi" ? 'lang="hi"' : ""}>${k + 1}. ${esc(stepText(s, k))}</span></button></li>`).join("")}</ol></section>` : ""}
+        <ol class="chapters">${steps.map((s, k) => `<li><button type="button" data-chapter="${k}" aria-current="${k === activeStep}"><span class="t">${isTxt(r.id) ? k + 1 : fmtT(s.t)}</span><span class="c" ${lang === "hi" ? 'lang="hi"' : ""}>${k + 1}. ${esc(stepText(s, k))}</span></button></li>`).join("")}</ol></section>` : ""}
       <section class="more-panel"><div class="more" id="more"></div></section>
     </aside>
   </div>`;

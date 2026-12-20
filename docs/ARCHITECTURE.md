@@ -85,6 +85,7 @@ What each request does:
 | Route | Path through the diagram |
 | --- | --- |
 | `POST /api/recipes` `{url}` | yt-dlp fetches Hindi captions → parser → units → confidence → method → store |
+| `POST /api/recipes` `{text}` | a recipe typed in Hindi: each sentence becomes one line, then the same parser → units → confidence → method → store (works on Lambda too, no speech-to-text) |
 | `POST /api/recipes` `{vtt}` | same, starting from the uploaded captions |
 | `POST /api/videos` | a video or a voice note (mp3, m4a, wav, ogg, WhatsApp .opus): ffmpeg + Whisper on the laptop; on Lambda it answers 501 with help until Transcribe is enabled |
 | `POST /api/recipes/<id>/captions` | applies your caption fixes to the stored transcript and rebuilds the recipe |
@@ -155,7 +156,7 @@ flowchart LR
 
   GIT["git push"]:::today
   subgraph ci ["GitHub Actions CI (every push)"]
-    LINT["ruff + pytest<br/>112 tests, Python matrix"]:::today
+    LINT["ruff + pytest<br/>113 tests, Python matrix"]:::today
     PKG["infra/build_lambda.py<br/>Lambda zip, no Docker"]:::today
     SMOKE["Smoke test: packaged handler<br/>answers a real API Gateway event"]:::today
     SYN["AWS CDK synth + infra tests<br/>(least-privilege IAM asserted)"]:::today

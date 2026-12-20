@@ -27,6 +27,7 @@ VIDEO_TYPES = {"video/webm": ".webm", "video/mp4": ".mp4", "video/quicktime": ".
                "audio/wave": ".wav", "audio/flac": ".flac"}
 MAX_VTT = 1_000_000        # characters
 MAX_URL = 300
+MAX_TEXT = 20_000         # characters of a typed or pasted Hindi recipe
 MAX_TITLE = 200
 
 
@@ -40,13 +41,17 @@ def validate(body) -> dict:
     """Return a clean request dict or raise ApiError(400)."""
     if not isinstance(body, dict):
         raise ApiError(400, "bad_json", "Send a JSON object.")
-    url, vtt, title = body.get("url", ""), body.get("vtt", ""), body.get("title", "")
-    for name, val, limit in (("url", url, MAX_URL), ("vtt", vtt, MAX_VTT), ("title", title, MAX_TITLE)):
+    url, vtt, title, text = body.get("url", ""), body.get("vtt", ""), body.get("title", ""), body.get("text", "")
+    for name, val, limit in (("url", url, MAX_URL), ("vtt", vtt, MAX_VTT), ("title", title, MAX_TITLE), ("text", text, MAX_TEXT)):
         if not isinstance(val, str):
             raise ApiError(400, "bad_field", f"'{name}' must be text.")
         if len(val) > limit:
             raise ApiError(413 if name == "vtt" else 400, "too_long", f"'{name}' is longer than {limit} characters.")
-    url, title = url.strip(), title.strip()
+    url, title, text = url.strip(), title.strip(), text.strip()
+    if text:
+        if not any("\u0900" <= ch <= "\u097f" for ch in text):
+            raise ApiError(400, "not_hindi", "Write the recipe in Hindi (देवनागरी), the way you would say it.")
+        return {"text": text, "title": title}
     if not url and not vtt:
         raise ApiError(400, "missing_input", "Paste a YouTube link, or upload a .vtt caption file.")
     if url:

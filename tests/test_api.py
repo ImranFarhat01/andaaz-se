@@ -103,3 +103,18 @@ def test_voice_only_recording_is_accepted(monkeypatch):
     for ctype in ("audio/webm", "audio/ogg", "audio/mpeg", "audio/x-m4a"):
         status, r = api.handle("POST", "/api/videos", ctype.encode() * 400, ctype, "Nani ki roti")
         assert status == 200 and {i["key"] for i in r["ingredients"]} >= {"atta", "ghee"}, ctype
+
+
+def test_typed_hindi_recipe(tmp_path, monkeypatch):
+    """A recipe typed in Hindi goes through the same parser and step builder, with no speech-to-text."""
+    from andaaz import service
+    monkeypatch.setattr(service, "STORE", tmp_path)
+    text = ("दो कटोरी आटा लो, उसमें एक चुटकी नमक और थोड़ा सा घी डालो, और आटा गूंध लो।\n"
+            "फिर तीन उबले हुए आलू मैश करो। अब पराठा बेलो और तवे पर घी लगाकर सेंक लो।")
+    status, r = api.handle("POST", "/api/recipes", json.dumps({"text": text, "title": "आलू पराठा"}), "application/json")
+    assert status == 200 and r["id"].startswith("txt-") and r["meta"]["speech"] == "typed"
+    got = {i["key"]: i for i in r["ingredients"]}
+    assert got["atta"]["amount"] and got["potato"]["quantity"] == 3 and got["ghee"]["ask"]
+    assert len(r["method"]) == 3 and "पराठा को भूनें" in r["method"][2]["plain_hi"]
+    assert api.handle("GET", f"/api/recipes/{r['id']}")[0] == 200
+    assert api.handle("POST", "/api/recipes", json.dumps({"text": "2 cup atta"}), "application/json")[1]["code"] == "not_hindi"
