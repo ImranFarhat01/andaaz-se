@@ -8,7 +8,7 @@ fusion.finalize() turns it into grams and confidence the same way.
 from __future__ import annotations
 
 from . import units
-from .ingredients import _INDEX, _norm, get
+from .ingredients import _INDEX, _fold, _norm, get
 
 MAX_NGRAM = 3
 # words that mark an ingredient as an alternative or as NOT used:
@@ -49,6 +49,19 @@ _GREEN = {"हरा", "हरी", "हरे", "हर", "hara", "hari"}
 SPOON_UNITS = {"tsp", "tbsp", "chammach", "chutki"}
 _DO_VERBS = {"डाल", "मिला", "कर", "दे", "रख", "चला", "भून", "पका", "निकाल", "छोड", "छोड़", "ढक", "काट", "हिला",
              "बना", "लगा", "उबाल", "गला", "भिगो", "dal", "daal", "mila", "kar", "de", "rakh", "chala"}
+
+
+# voiced/unvoiced and aspirated pairs that speech-to-text confuses most
+_SOUND_CLASS = str.maketrans({"द": "त", "ध": "त", "थ": "त", "ड": "ट", "ढ": "ट", "ठ": "ट", "ग": "क", "घ": "क",
+                              "ख": "क", "ब": "प", "भ": "प", "फ": "प", "ज": "च", "झ": "च", "छ": "च"})
+
+
+def _sound(word: str) -> str:
+    return _fold(word).translate(_SOUND_CLASS)
+
+
+_NUMBER_SOUNDS = {_sound(w): w for w in list(units.NUMBER_WORDS) + list(units.SAWA) + list(units.PAUNE)
+                  if any("\u0900" <= c <= "\u097f" for c in w) and len(_fold(w)) >= 2}
 
 
 def _tok(s: str) -> list[str]:
@@ -251,9 +264,10 @@ def _stream(transcript: dict | None) -> tuple[list[str], list[float]]:
     for k in range(1, len(toks)):
         if toks[k] in _SLIPS and toks[k - 1] in _SLIP_BEFORE:
             toks[k] = _SLIPS[toks[k]]
-        # speech-to-text hears "दो कप" as "तो कप": before a unit word, "तो" ("then") is the number two
-        if toks[k - 1] in ("तो", "to") and toks[k] in units.UNIT_WORDS:
-            toks[k - 1] = "दो"
+        # speech-to-text mishears number words ("दो कप" -> "तो कप"): right before a unit, a word that
+        # sounds like a number (same consonants up to voicing, vowel length folded) is that number
+        if toks[k] in units.UNIT_WORDS and not _is_qty(toks[k - 1]):
+            toks[k - 1] = _NUMBER_SOUNDS.get(_sound(toks[k - 1]), toks[k - 1])
         # "धनिया पाउडर डाल दो": after a verb, "दो" means "give/put", not the number two
         nxt = toks[k + 1] if k + 1 < len(toks) else ""
         unit_next = _is_qty(nxt) and nxt not in _FILLER and units._parse_number(nxt) is None   # "दो चम्मच"

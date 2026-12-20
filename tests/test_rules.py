@@ -199,3 +199,8 @@ def test_amount_between_two_names_goes_by_the_cooks_habit():
 
 def test_to_before_a_unit_is_two():
     assert _phrases("तो कप आटा")["atta"] == "दो कप"
+
+
+def test_misheard_number_words_before_a_unit():
+    p = _phrases("आदा कप दूध", "ये तो घी है")
+    assert p["milk"] == "आधा कप" and p["ghee"] == ""
