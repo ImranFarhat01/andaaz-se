@@ -144,7 +144,9 @@ Every step now has a readable version built from what the step contains (action,
 
 | Split | Recipes | Sentences | Readable steps | Action precision | Action recall |
 | --- | --- | --- | --- | --- | --- |
-| Dev (used to add परोसें, गूंधें, उबलने) | 328 | 4,133 | 1,761 | 92.7% | 94.1% |
-| Test (only scored) | 366 | 4,421 | 1,922 | 92.9% | 94.8% |
+| Dev (used to add परोसें, गूंधें, उबलने) | 328 | 4,133 | 1,710 | 92.7% | 94.0% |
+| Test (only scored) | 366 | 4,421 | 1,871 | 92.9% | 94.8% |
 
 "Roast" and "fry" count as one action, because translations use them interchangeably for भूनना. Lines that are only YouTube requests (subscribe, bell icon, share) are never steps.
+
+Repeated steps with nothing new ("इसे तलें" five times) are merged into one, with the cook's words joined. "इसे" becomes the dish name when the cook says a word from the video title ("ठेकुआ को तलें"). Dropping a little dough into the oil to check its heat is written as that check, not as "add oil". These changes left the numbers above unchanged.

@@ -67,3 +67,16 @@ def test_readable_hindi_step_has_amount_heat_and_time():
     steps = build_method(tr, recipe)
     assert "घी (27 g) डालें।" in steps[0]["plain_hi"]
     assert steps[-1]["plain_hi"] == "इसे धीमी आंच पर 10 मिनट सुनहरा होने तक भूनें।"
+
+
+def test_repeats_merge_dish_named_and_oil_check():
+    from andaaz.method import build_method
+    tr = {"segments": [{"t": 0, "end": 4, "text": "ठेकुआ को फ्राई करने के लिए मैंने तेल गर्म करके रखा है"},
+                       {"t": 10, "end": 14, "text": "थोड़ा सा डो तेल में डाल के देख लें"},
+                       {"t": 30, "end": 34, "text": "इसे हल्के गर्म तेल में डाल देंगे इसके बाद इसे फ्राई होने देंगे"},
+                       {"t": 50, "end": 54, "text": "सेम तरीके से सारे ठेकुआ को फ्राई कर लेंगे"}]}
+    steps = build_method(tr, {"ingredients": [], "title": "ठेकुआ कैसे बनाते है"})
+    texts = [s["plain_hi"] for s in steps]
+    assert any("जांचने" in t for t in texts)
+    assert "ठेकुआ को तलें।" in " ".join(texts)
+    assert sum(t == "ठेकुआ को तलें।" for t in texts) <= 1

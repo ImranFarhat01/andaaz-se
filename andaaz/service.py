@@ -22,10 +22,10 @@ from .youtube import fetch_captions, video_id
 STORE = Path(os.environ.get("ANDAAZ_STORE", "out/api"))
 TABLE = os.environ.get("ANDAAZ_TABLE")   # set in Lambda by the CDK stack
 # bump when the recipe format changes, so saved recipes are rebuilt instead of served stale
-VERSION = 11   # bump when parser output changes so saved recipes rebuild
+VERSION = 12   # bump when parser output changes so saved recipes rebuild
 # history: 2 method, 3 polish, 4 rounding, 5 transcript/flags/questions/estimates/hints,
 # 6 filler words, inch pieces, dhaniya powder, 7 shared amounts, "डाल दो", 8 ata/maida,
-# 9 "तो कप", 10 no YouTube call-to-action steps, 11 readable Hindi steps
+# 9 "तो कप", 10 no YouTube call-to-action steps, 11 readable Hindi steps, 12 merged repeats
 
 
 def _table():
@@ -53,6 +53,7 @@ def build_recipe(vtt: Path, meta: dict) -> dict:
 def recipe_from_transcript(transcript: dict, meta: dict, speech: str = "youtube-captions") -> dict:
     t0 = time.time()
     recipe = finalize(extract(transcript), None)
+    recipe["title"] = meta.get("title") or recipe.get("title")      # the method names the dish ("ठेकुआ को तलें")
     recipe["method"] = build_method(transcript, recipe)
     recipe["steps"] = [m["en"] for m in recipe["method"]]
     recipe["title"] = meta.get("title") or recipe.get("title")

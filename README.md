@@ -42,7 +42,7 @@ flowchart LR
 
   subgraph L ["AWS Lambda handler: andaaz.handlers.api (Powertools logs + EMF metrics)"]
     SRC["Hindi transcript<br/>YouTube captions (yt-dlp) · .vtt upload<br/>· Whisper for recordings (laptop)"]:::today
-    P["Parser + units table<br/>rules.py, units.json<br/>plain Python, 109 tests, no AI"]:::today
+    P["Parser + units table<br/>rules.py, units.json<br/>plain Python, 110 tests, no AI"]:::today
     F["Confidence + method<br/>fusion.py, method.py, assist.py"]:::today
     TR["Amazon Transcribe /<br/>Translate / Bedrock"]:::off
     SRC --> P --> F
@@ -189,7 +189,7 @@ cdk deploy -c alertEmail=you@example.com   # optional: alarm and budget e-mails
 ## Tests
 
 ```bash
-pytest -q                                  # 109 tests: units, parser, method, captions, questions, API, eval
+pytest -q                                  # 110 tests: units, parser, method, captions, questions, API, eval
 pip install -r infra/requirements.txt && python infra/build_lambda.py
 pytest -q infra/tests -c /dev/null         # CDK assertions (IAM, alarms, throttling, S3)
 python -m andaaz.ablation --captions <dir> --json data/eval_summary.json   # ablation table
