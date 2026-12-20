@@ -47,6 +47,8 @@ _SLIPS = {"आता": "आटा"}            # "रागी का आता"
 _SLIP_BEFORE = {"का", "के", "की", "ka", "ke"}
 _GREEN = {"हरा", "हरी", "हरे", "हर", "hara", "hari"}
 SPOON_UNITS = {"tsp", "tbsp", "chammach", "chutki"}
+_DO_VERBS = {"डाल", "मिला", "कर", "दे", "रख", "चला", "भून", "पका", "निकाल", "छोड", "छोड़", "ढक", "काट", "हिला",
+             "बना", "लगा", "उबाल", "गला", "भिगो", "dal", "daal", "mila", "kar", "de", "rakh", "chala"}
 
 
 def _tok(s: str) -> list[str]:
@@ -92,8 +94,12 @@ def _trim(words: list[str]) -> str:
     return " ".join(words).replace("_", " ")
 
 
-def _amount(tokens: list[str], start: int, end: int) -> str:
+_LAST_SPAN: list = [None]   # (side, frozenset of token positions) of the last _amount() result
+
+
+def _amount(tokens: list[str], start: int, end: int, sides: str = "ba") -> str:
     """Amount words touching the ingredient name: before it first, else after it."""
+    _LAST_SPAN[0] = None
     before = []
     j = start - 1
     while j >= 0 and tokens[j] in MODIFIERS and start - j <= 2:      # "1 कप सफेद | उरद दाल"
@@ -103,14 +109,42 @@ def _amount(tokens: list[str], start: int, end: int) -> str:
         before.insert(0, tokens[j])
         words += tokens[j] not in _FILLER
         j -= 1
-    if any(t not in _FILLER for t in before):
+    if "b" in sides and any(t not in _FILLER for t in before):
+        _LAST_SPAN[0] = ("b", frozenset(k for k in range(j + 1, start) if tokens[k] not in _FILLER))
         return _trim(before)
+    if "a" not in sides:
+        return ""
     after = []
     j = end
     while j < len(tokens) and j - end < WINDOW and _is_qty(tokens[j]):
         after.append(tokens[j])
         j += 1
+    if any(t not in _FILLER for t in after):
+        _LAST_SPAN[0] = ("a", frozenset(k for k in range(end, j) if tokens[k] not in _FILLER))
     return _trim(after)
+
+
+def _shared_amounts(tokens: list[str], found: dict) -> None:
+    """"चाट मसाला 1 छोटा चम्मच हरा धनिया": one amount between two names can't belong to both.
+    Decide by this cook's habit: do they say the amount before the name or after it?"""
+    spans = {k: v["_span"] for k, v in found.items() if v.get("_span")}
+    habit = {"b": 0, "a": 0}
+    clashes = []
+    keys = list(spans)
+    for x in keys:
+        for y in keys:
+            if spans[x][0] == "a" and spans[y][0] == "b" and spans[x][1] & spans[y][1]:
+                clashes.append((x, y))
+    clashed = {k for pair in clashes for k in pair}
+    for k, (side, _) in spans.items():
+        if k not in clashed:
+            habit[side] += 1
+    for after_key, before_key in clashes:
+        if habit["a"] > habit["b"]:          # this cook says "name, amount": the earlier name keeps it
+            pos = found[before_key]["_pos"]
+            found[before_key]["phrase"] = _amount(tokens, pos[0], pos[1], sides="a")
+        else:                                # "amount name" (the usual Hindi order): the later name keeps it
+            found[after_key]["phrase"] = ""
 
 
 def _weight_in(words: list[str]) -> str:
@@ -217,6 +251,11 @@ def _stream(transcript: dict | None) -> tuple[list[str], list[float]]:
     for k in range(1, len(toks)):
         if toks[k] in _SLIPS and toks[k - 1] in _SLIP_BEFORE:
             toks[k] = _SLIPS[toks[k]]
+        # "धनिया पाउडर डाल दो": after a verb, "दो" means "give/put", not the number two
+        nxt = toks[k + 1] if k + 1 < len(toks) else ""
+        unit_next = _is_qty(nxt) and nxt not in _FILLER and units._parse_number(nxt) is None   # "दो चम्मच"
+        if toks[k] in ("दो", "do") and toks[k - 1] in _DO_VERBS and not unit_next:
+            toks[k] = "दो_v"
     # glue two-word units that a caption line break split apart ("टेबल" | "स्पून")
     i = 0
     while i < len(toks) - 1:
@@ -247,7 +286,10 @@ def extract(transcript: dict | None, events: list[dict] | None = None, min_video
         if key.endswith("_atta"):
             last_flour = (key, i)
         phrase = _amount(toks, i, i + n)
-        phrase = _stated_weight(toks, phrase, i + n) or phrase
+        span = _LAST_SPAN[0]
+        weight = _stated_weight(toks, phrase, i + n)
+        if weight and weight != phrase:
+            phrase, span = weight, None
         # a bare "धनिया" measured in spoons is the ground spice; leaves are "हरा धनिया" or a handful
         if key == "coriander_leaves" and n == 1 and (i == 0 or toks[i - 1] not in _GREEN) \
                 and units.parse_quantity(phrase)[1] in SPOON_UNITS:
@@ -267,7 +309,8 @@ def extract(transcript: dict | None, events: list[dict] | None = None, min_video
         if prev is None or _score(phrase) > _score(prev["phrase"]):
             ing = get(key)
             found[key] = {"name": key, "name_hi": ing.hi, "phrase": phrase, "quantity": None,
-                          "unit": None, "t": prev["t"] if prev else times[i], "source": "speech"}
+                          "unit": None, "t": prev["t"] if prev else times[i], "source": "speech",
+                          "_span": span, "_pos": (i, i + n)}
         i += n
     for e in events or []:
         key = e.get("ingredient")
@@ -280,6 +323,10 @@ def extract(transcript: dict | None, events: list[dict] | None = None, min_video
             ing = get(key)
             found[key] = {"name": key, "name_hi": ing.hi if ing else key, "phrase": "", "quantity": None,
                           "unit": None, "t": e["t"], "source": "video"}
+    _shared_amounts(toks, found)
+    for v in found.values():
+        v.pop("_span", None)
+        v.pop("_pos", None)
     _group_amounts(toks, mentions, found)
     for group, members in GROUPS.items():
         if group in found and members & found.keys() and not found[group]["phrase"]:

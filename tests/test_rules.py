@@ -182,3 +182,16 @@ def test_inch_piece_and_bare_gram():
 def test_bare_dhaniya_in_spoons_is_powder():
     assert "coriander_powder" in _phrases("एक छोटा चम्मच धनिया डालेंगे")
     assert "coriander_leaves" in _phrases("थोड़ा सा हरा धनिया")
+
+
+def test_do_after_a_verb_is_not_two():
+    p = _phrases("धनिया पाउडर डाल दो", "आधा छोटी चम्मच जीरा")
+    assert p["coriander_powder"] == "" and p["cumin"] == "आधा छोटी चम्मच"
+    assert _phrases("डाल दो चम्मच घी")["ghee"] == "दो चम्मच"
+
+
+def test_amount_between_two_names_goes_by_the_cooks_habit():
+    # this cook says "name, amount" elsewhere, so the shared amount belongs to the earlier name
+    p = _phrases("जीरा आधा छोटी चम्मच डालेंगे", "फिर हल्दी आधा छोटी चम्मच डालेंगे",
+                 "चाट मसाला 1 छोटा चम्मच हरा धनिया")
+    assert p["chaat_masala"] == "1 छोटा चम्मच" and p["coriander_leaves"] == ""
