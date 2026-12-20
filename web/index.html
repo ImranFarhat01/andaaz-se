@@ -317,9 +317,18 @@ table.fc code { font-size: 12px; color: var(--ink2); word-break: break-word; }
 .cook .checkpoint { font-size: 18px; margin: 0 0 18px; }
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
+#printsheet { display: none; }
 @media print {
-  .top, .side, .chapters-panel, .more-panel, .owner .acts, .tabs, .ts, .player, .skip, .progress { display: none !important; }
-  .page { margin: 0; padding: 0; } .watch { display: block; } [data-tab] { display: block !important; }
+  body.printing > *:not(#printsheet) { display: none !important; }
+  body.printing #printsheet { display: block; color: #000; font: 12pt/1.5 var(--sans); }
+  #printsheet h1 { font-size: 20pt; margin: 0 0 4pt; } #printsheet .by { color: #444; margin: 0 0 14pt; font-size: 10pt; }
+  #printsheet h2 { font-size: 13pt; margin: 16pt 0 6pt; border-bottom: 1.5pt solid #E8590C; padding-bottom: 3pt; }
+  #printsheet table { border-collapse: collapse; width: 100%; } #printsheet td, #printsheet th { text-align: left; padding: 4pt 6pt; border-bottom: .5pt solid #ccc; vertical-align: top; }
+  #printsheet td.amt { white-space: nowrap; font-weight: 600; } #printsheet .said { color: #555; }
+  #printsheet ol { padding-left: 18pt; } #printsheet li { margin: 0 0 5pt; break-inside: avoid; }
+  #printsheet .foot { margin-top: 18pt; color: #666; font-size: 9pt; }
+  body:not(.printing) .top, body:not(.printing) .side, .chapters-panel, .more-panel, .owner .acts, .tabs, .ts, .player, .skip, .progress { display: none !important; }
+  body:not(.printing) [data-tab] { display: block !important; }
 }
 </style>
 </head>
@@ -824,6 +833,7 @@ function drawWatch() {
           ${steps.length ? `<button type="button" class="btn ink" id="cookopen">${PLAY}Cook mode</button>` : ""}
           <div class="seg" role="group" aria-label="Scale the recipe">${[0.5, 1, 2, 4].map((f) => `<button type="button" data-f="${f}" aria-pressed="${f === factor}">×${f === 0.5 ? "½" : f}</button>`).join("")}</div>
           <button type="button" class="btn" id="copy">Copy</button>
+          <button type="button" class="btn" id="pdf" title="Opens the print dialog: choose “Save as PDF”">PDF</button>
           <button type="button" class="btn" id="share">Share</button>
           <button type="button" class="btn round" id="dljson" title="Download JSON" aria-label="Download JSON"><svg class="i" viewBox="0 0 24 24"><path d="M5 20h14v-2H5zm7-2 5-5h-3V4h-4v9H7z"/></svg></button>
         </div>
@@ -897,6 +907,27 @@ function drawHow() {
     <div><b>${Math.round(accuracy.corpus.test.amount_match_pct)}%</b><span>same number and unit as the English line</span></div></div>` : ""}
     <p class="note">Each row switches one part of the parser off (−) or adds one (+), to show what it contributes. Ground truth is the measured amounts in each video's description. Full method: <a href="https://github.com/ImranFarhat01/andaaz-se/blob/main/docs/EVALUATION.md" target="_blank" rel="noopener" style="color:var(--link)">EVALUATION.md</a>.</p>`;
 }
+function printRecipe() {
+  /* a clean one-page sheet for the browser's "Save as PDF": no extra library */
+  const r = current, v = r.video || {}, hi = lang === "hi";
+  const src = YT_ID.test(v.id || "") ? `https://youtu.be/${v.id}` : "";
+  const by = [v.channel || (isMine(r.id) ? mineLabel(r.id) : ""), src].filter(Boolean).map(esc).join(" · ");
+  const rows = r.ingredients.map((i) => `<tr><td>${esc(i.name)}${i.name_hi ? ` <span lang="hi">(${esc(i.name_hi)})</span>` : ""}</td>
+    <td class="amt">${esc(amountText(i))}</td><td class="said" lang="hi">${i.phrase ? `“${esc(i.phrase)}”` : ""}</td></tr>`).join("");
+  const steps = (r.method || []).map((st, k) => `<li ${hi ? 'lang="hi"' : ""}>${esc(stepText(st, k))}${st.t != null ? ` <span class="said">(${fmtT(st.t)})</span>` : ""}</li>`).join("");
+  let sheet = $("printsheet");
+  if (!sheet) { sheet = document.createElement("div"); sheet.id = "printsheet"; document.body.appendChild(sheet); }
+  sheet.innerHTML = `<h1>${esc(r.title || "Recipe")}</h1><p class="by">${by}${factor !== 1 ? ` · ×${factor}` : ""}</p>
+    <h2>${hi ? "सामग्री" : "Ingredients"}</h2><table><thead><tr><th>${hi ? "नाम" : "Ingredient"}</th><th>${hi ? "मात्रा" : "Amount"}</th><th>${hi ? "बोले गए शब्द" : "Cook's words"}</th></tr></thead><tbody>${rows}</tbody></table>
+    ${steps ? `<h2>${hi ? "विधि" : "Method"}</h2><ol>${steps}</ol>` : ""}
+    <p class="foot">Measured by Andaaz Se. Grams come from tested code and a published units table. ${src ? "The video and its words belong to its creator." : ""}</p>`;
+  const old = document.title; document.title = (r.title || "recipe").replace(/[\\/:*?"<>|]+/g, " ").slice(0, 80);
+  document.body.classList.add("printing");
+  const done = () => { document.body.classList.remove("printing"); document.title = old; window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done);
+  window.print();
+  setTimeout(done, 1000);
+}
 function drawMore() {
   const el = $("more"); if (!el) return;
   const items = [...list, ...SAMPLES.filter((s) => !list.some((r) => r.id === s.id))].filter((r) => r.id !== current?.id).slice(0, 8);
@@ -959,6 +990,7 @@ $("v-watch").addEventListener("click", (e) => {
       + (steps.length ? `\n\n${lang === "hi" ? "विधि" : "Method"}\n${steps.join("\n")}` : "");
     navigator.clipboard.writeText(text).then(() => toast("Recipe copied"), () => toast("Couldn't copy"));
   }
+  if (b.id === "pdf") printRecipe();
   if (b.id === "share") navigator.clipboard.writeText(location.href).then(() => toast("Link copied"), () => toast("Couldn't copy"));
   if (b.id === "dljson") {
     const a = document.createElement("a");

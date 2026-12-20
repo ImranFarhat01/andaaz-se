@@ -321,6 +321,24 @@ The 4 missing amounts in clip 1 (khoya, cashews, almonds, raisins) are never spo
 
 - **Claude Code** (Anthropic): helped plan the architecture, wrote the first version of the pipeline, unit conversion code, tests and eval script. All code was reviewed and run by me.
 
+## Videos used
+
+These public YouTube videos are the samples on the home page and the evaluation set. They belong to their creators. Andaaz Se never downloads, stores or re-hosts a video: it plays through YouTube's official embedded player (views count for the creator), shows the channel name and a link on every recipe, and reads only the video's own captions as a transcript. The caption files are not in this repository. Each label file in `data/labels/` holds only the ingredient amounts the creator published in the description, as ground truth for scoring.
+
+| Video | Creator | Used for |
+| --- | --- | --- |
+| [Gajar ka halwa](https://youtu.be/Itmgm80jDJA) | Kabita's Kitchen | sample, tuning |
+| [Thekua](https://youtu.be/_rB-5afoj38) | Kabita's Kitchen | sample, tuning |
+| [Alsi gond laddoo](https://youtu.be/oaG80upQX5U) | see video | tuning |
+| [Alsi ke laddu](https://youtu.be/bv8GhJsomIQ) | see video | test |
+| [Sarson ka saag & makke ki roti](https://youtu.be/scqJKXyc_kI) | see video | sample, test |
+| [Til ke laddoo](https://youtu.be/b5bd57OPBZA) | see video | test |
+| [Ragi laddoo](https://youtu.be/TqftpXbHhdo) | Nisha Madhulika | test |
+| [Gond pak](https://youtu.be/qdUZUE_cqEw) | Nisha Madhulika | test |
+| [Eggless Christmas plum cake](https://youtu.be/n3KHtEVimes) | see video | test |
+
+If you made one of these videos and would like it removed, open an issue and it will be taken out.
+
 ## Credits
 
 - Unit sizes and densities: see `data/units.json` (`_sources`) and `data/lexicon.json` (a source per ingredient). Cup and piece weights from the Indian Nutrient Databank (Jaacks et al., `Units.xlsx`, citing USDA FoodData Central and the *Art & Science of Cooking* and *Basic Food Preparation* manuals) and USDA FoodData Central.
