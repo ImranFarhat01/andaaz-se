@@ -5,7 +5,7 @@ Andaaz Se is one Python package (`andaaz/`) behind one Lambda handler. The same 
 - **Today, on a laptop:** `python -m andaaz.local_lambda` wraps it in a local API Gateway (HTTP API, payload 2.0) emulator. No AWS account needed.
 - **On AWS, when deployed:** the CDK app (`infra/`) or the SAM template (`template.yaml`) puts the same handler behind Amazon API Gateway, with DynamoDB, CloudWatch, SNS and Budgets around it.
 
-PNG copies of every diagram, for slides and the demo video, are in [docs/architecture/](architecture/) (`overview.png` is the README diagram).
+Image copies of every diagram, for slides and the demo video, are in [docs/architecture/](architecture/) as SVG (sharp at any size), PNG and JPG. `overview.*` is the README diagram. To download one on GitHub, open the file and press the download button (top right of the file view).
 
 Colour key used in every diagram below:
 
@@ -23,7 +23,7 @@ flowchart LR
   classDef ready fill:#fff4e5,stroke:#ef6c00,stroke-dasharray:6 4,color:#111
   classDef off fill:#f4f4f4,stroke:#999,stroke-dasharray:2 3,color:#555
 
-  UI["Browser<br/>web/index.html<br/>watch page, cook mode, PDF<br/>your katori size + step edits in localStorage"]:::today
+  UI["Browser<br/>web/index.html<br/>watch page, cook mode, print to PDF<br/>katori size + step edits in localStorage<br/>your recordings + thumbnails in IndexedDB"]:::today
 
   subgraph entry ["Entry: same API Gateway v2 event either way"]
     LOC["local_lambda.py<br/>HTTP API emulator, :3000<br/>10 MB / 6 MB / 29 s limits"]:::today
@@ -43,13 +43,13 @@ flowchart LR
     end
 
     subgraph parse ["2. Turn speech into grams (plain code, no AI)"]
-      RULES["rules.py + ingredients.py<br/>Hindi amount parser<br/>सवा / पौने, spoon forms, 'या' options<br/>data/lexicon.json"]:::today
+      RULES["rules.py + ingredients.py<br/>Hindi amount parser<br/>सवा / पौने, spoon forms, 'या' options<br/>misheard numbers ('तो कप' → दो कप)<br/>data/lexicon.json"]:::today
       UNITS["units.py + data/units.json<br/>katori, mutthi, chutki, cup → g / ml<br/>per-ingredient density, sourced"]:::today
       FUS["fusion.py<br/>high / medium / low confidence"]:::today
     end
 
     subgraph enrich ["3. Make it cookable"]
-      METH["method.py<br/>numbered steps हिंदी + English (rules)<br/>⏱ time, 🔥 heat, 👀 cue"]:::today
+      METH["method.py<br/>readable steps हिंदी + English (rules)<br/>repeats merged, cook's words kept<br/>⏱ time, 🔥 heat, 👀 cue"]:::today
       ASSIST["assist.py<br/>caption-fix flags, 3-tap questions,<br/>typical ranges from data/priors.json"]:::today
       TRL["Amazon Translate or Bedrock<br/>ANDAAZ_TRANSLATE, falls back to rules"]:::off
     end
@@ -132,6 +132,9 @@ flowchart LR
   P["Same parser + units + fusion"]:::today
   LAB[("data/labels/<br/>hand-labelled amounts,<br/>held-out split")]:::today
   EV["eval.py, ablation.py,<br/>corpus_eval.py"]:::today
+  WR[("366 written Hindi recipes<br/>Archana's Kitchen, CC BY 4.0")]:::today
+  ME["method_eval.py<br/>step actions vs English:<br/>93% precision, 95% recall"]:::today
+  DOC["docs/EVALUATION.md"]:::today
   SUM[("data/eval_summary.json")]:::today
   PAGE["How it works page<br/>GET /api/accuracy"]:::today
 
@@ -140,6 +143,7 @@ flowchart LR
   CLIP -.-> BR -.-> P
   P --> EV
   LAB --> EV --> SUM --> PAGE
+  WR --> ME --> DOC
 ```
 
 ## 4. Build and deploy
@@ -151,7 +155,7 @@ flowchart LR
 
   GIT["git push"]:::today
   subgraph ci ["GitHub Actions CI (every push)"]
-    LINT["ruff + pytest<br/>109 tests, Python matrix"]:::today
+    LINT["ruff + pytest<br/>110 tests, Python matrix"]:::today
     PKG["infra/build_lambda.py<br/>Lambda zip, no Docker"]:::today
     SMOKE["Smoke test: packaged handler<br/>answers a real API Gateway event"]:::today
     SYN["AWS CDK synth + infra tests<br/>(least-privilege IAM asserted)"]:::today
