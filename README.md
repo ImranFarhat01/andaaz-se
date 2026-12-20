@@ -33,7 +33,7 @@ flowchart LR
   U[Browser] -->|HTTPS| APIGW[Amazon API Gateway<br/>HTTP API, throttled]
   APIGW --> L[AWS Lambda<br/>Python 3.12, X-Ray]
   L -->|Hindi captions| YT[(YouTube)]
-  L --> P[Parser + unit conversion<br/>plain Python, 107 tests]
+  L --> P[Parser + unit conversion<br/>plain Python, 108 tests]
   P --> DB[(Amazon DynamoDB<br/>recipes)]
   L --> CW[Amazon CloudWatch<br/>JSON logs, alarms, dashboard]
   CW --> SNS[Amazon SNS<br/>e-mail alerts]
@@ -114,6 +114,37 @@ Errors are always `{"error": "...", "code": "...", "request_id": "..."}` with a 
 | Quality | GitHub Actions CI on every push: ruff lint, 86 unit tests on Python 3.12 and 3.14, CDK assertion tests, a smoke test of the built Lambda package, `cdk synth` |
 | Accessibility | Keyboard and screen-reader friendly (labels, live regions, focus styles, skip link), light theme by default with a remembered dark-mode switch, reduced motion, mobile layout, print view |
 
+## Failure cases we handle
+
+Every row is checked by a test in `tests/` (the test file and name are given), so this table can't quietly go out of date: `tests/test_failure_cases.py` fails if a named test is missing.
+
+| Situation | What Andaaz Se does | Test |
+| --- | --- | --- |
+| The YouTube video has no Hindi captions | Says so plainly (422) and offers two ways on: upload a .vtt file or record the video | `test_api::test_no_captions_is_422` |
+| YouTube blocks the caption download | Returns 502 with "upload the .vtt instead", never a blank page | `test_api::test_youtube_block_is_502_and_crash_is_500` |
+| A bad link, a wrong file type or a huge request | Rejects it with a clear message and an error code (400 / 413) | `test_api::test_rejects_bad_input` |
+| A home video with no captions at all | Whisper turns the speech into text on your computer; if Whisper isn't installed, a 501 says how to set it up | `test_api::test_recorded_video_goes_through_whisper`, `test_api::test_video_upload_validation_and_no_whisper` |
+| A recorded video on AWS Lambda before Transcribe is switched on | Explains why and suggests a YouTube link or a .vtt | `test_lambda_aws::test_recorded_video_on_lambda_explains_itself` |
+| The AWS SDK isn't installed on this computer | The local app still runs; AWS code loads only when it is used | `test_no_boto3::test_offline_path_needs_no_boto3` |
+| Amazon Transcribe is blocked on the account | Falls back to a speech model on Amazon Bedrock | `test_speech_fallback::test_fallback_to_bedrock` |
+| A vague amount: "थोड़ा", "स्वाद अनुसार" | No invented grams: low confidence plus a three-tap question | `test_units::test_vague_amounts_have_no_grams`, `test_assist::test_questions_size_count_and_amount` |
+| An ingredient not in the dictionary | Listed without grams instead of guessed | `test_units::test_unknown_ingredient` |
+| Misheard caption words (हल्दी/हेल्दी, आता/आटा) | Flagged for a one-tap fix that rebuilds the recipe; आता after का/की is read as आटा | `test_assist::test_caption_flags_find_misheard_words`, `test_assist::test_correcting_a_caption_rebuilds_the_recipe`, `test_rules::test_flour_caption_slip_and_bare_atta_after_ragi` |
+| A misheard number right before a unit ("तो कप", "आदा कप") | Read as the number it sounds like | `test_rules::test_misheard_number_words_before_a_unit` |
+| "डाल दो" (put it in), not the number two | Not read as an amount | `test_rules::test_do_after_a_verb_is_not_two` |
+| An option or a negation ("या बिना मलाई", "नहीं") | Not listed as an ingredient | `test_rules::test_alternatives_and_negations_are_skipped` |
+| An optional extra ("आप चाहें तो काजू") | Not listed | `test_rules::test_optional_extras_are_not_listed` |
+| An amount split across two caption lines | Joined back together | `test_rules::test_amount_split_across_caption_lines` |
+| The same ingredient added in parts | Summed, but only when the cook says "more" | `test_rules::test_amount_added_in_parts_is_summed` |
+| One amount for several items ("ये सारी चीजें 1/4 कप") | Given to each item that has no amount of its own | `test_rules::test_one_amount_for_a_group`, `test_rules::test_group_amount_does_not_steal_a_named_amount` |
+| One amount sitting between two ingredient names | Goes to one of them, by whether this cook says amounts before or after names | `test_rules::test_amount_between_two_names_goes_by_the_cooks_habit` |
+| Both cups and grams said ("आधा कप, वजन में 80 ग्राम") | The stated grams win | `test_rules::test_stated_weight_beats_cup_measure` |
+| A unit with no number ("ग्राम") | No amount, instead of "1 g" | `test_rules::test_inch_piece_and_bare_gram` |
+| The cook never says an amount | A "usually X–Y g" range, only for a matching dish and never scaled from a minor ingredient | `test_assist::test_generic_dish_word_does_not_pick_another_dish`, `test_assist::test_estimates_never_scale_from_a_minor_ingredient` |
+| Nothing was said at all | An empty recipe, not a crash | `test_method::test_empty_transcript` |
+| A recipe saved by an older version of the app | Rebuilt from its saved captions, with no new download | `test_lambda_aws::test_old_format_rebuilds_from_stored_transcript` |
+| An unexpected server error | 500 with a request id and no stack trace | `test_api::test_youtube_block_is_502_and_crash_is_500` |
+
 ## Deploy to AWS
 
 One command, from [AWS CloudShell](https://console.aws.amazon.com/cloudshell) (already signed in, nothing to install):
@@ -140,7 +171,7 @@ cdk deploy -c alertEmail=you@example.com   # optional: alarm and budget e-mails
 ## Tests
 
 ```bash
-pytest -q                                  # 107 tests: units, parser, method, captions, questions, API, eval
+pytest -q                                  # 108 tests: units, parser, method, captions, questions, API, eval
 pip install -r infra/requirements.txt && python infra/build_lambda.py
 pytest -q infra/tests -c /dev/null         # CDK assertions (IAM, alarms, throttling, S3)
 python -m andaaz.ablation --captions <dir> --json data/eval_summary.json   # ablation table
